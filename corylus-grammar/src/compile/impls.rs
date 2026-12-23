@@ -699,7 +699,8 @@ impl Tokenizer {
 #[derive(Deserialize)]
 struct ModelData {
     outcome_labels: Vec<String>,
-    pmap: DefaultHashMap<String, ContextData>,
+    // ordered: the position of each entry goes into the compiled model
+    pmap: std::collections::BTreeMap<String, ContextData>,
 }
 
 #[derive(Serialize, Deserialize)]

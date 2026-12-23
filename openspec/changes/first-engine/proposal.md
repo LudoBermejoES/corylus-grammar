@@ -18,7 +18,7 @@ program, one small data file per language, and licence work before it can be pub
 - Positions in UTF-16 code units. Each match carries rule id, category, message and replacements.
 - Each request has a time limit. An answer that reaches it holds the matches found and says it is
   incomplete.
-- The licence files are restored; the word list of wordfreq (CC BY-SA) is removed; the `PROPIA_`
+- The licence files are restored; no word list under CC BY-SA is used; the `PROPIA_`
   rules are not imported.
 
 ## Non-goals
@@ -29,7 +29,6 @@ program, one small data file per language, and licence work before it can be pub
 - Writing tools, configuration files and options for later.
 - The 14 `PROPIA_` rules, and any second rules file.
 - Retiring LanguageTool from Corylus `main`.
-- `check_server`: it stays in nlprule for parity runs.
 - Mobile.
 
 ## Capabilities
@@ -49,7 +48,7 @@ None. The repository is new.
 
 ## Impact
 
-New repository `corylus-grammar`: `corylus-grammar-ruler/` (imported from nlprule at 04baf06 and cut
+New repository `corylus-grammar`: `corylus-grammar/` (imported from nlprule at 04baf06 and cut
 down), `build/` (data build, Spanish and English only), `scripts/` (measurements and the release
 package), and the licence files.
 

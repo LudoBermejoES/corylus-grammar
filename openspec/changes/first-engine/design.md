@@ -71,8 +71,8 @@ pins, before the editor uses it.
 Reason: the team rule that releases are built locally. Tests run with `cargo test --release` on
 each machine; `scripts/` holds the release package script.
 
-**12. `check_server` is not imported.** Parity runs stay in the nlprule repository. Reason: decision 3
-of the study, and the parity runs need the old binaries.
+**12. `check_server` is a development tool.** It is in the `bin` feature, which the shipped program does
+not have. The parity runs of `build/parity/` need it.
 
 ## Protocol
 
@@ -103,7 +103,7 @@ Protocol version **1**. The data format is **1**. Both are reported by `--versio
 
 ### Hello (engine to client)
 
-    {"type":"hello","protocol":1,"engine":"0.1.0","format":1,"lang":"es","rules":"6.9-20261223"}
+    {"type":"hello","protocol":1,"engine":"0.1.0","format":1,"lang":"es","rules":"6.9-20261221"}
 
 Sent once, after the data file loaded. The client waits up to 10 s for it.
 
@@ -195,7 +195,7 @@ failed.
 
 ### Example session (engine lines start with `<`, client lines with `>`)
 
-    < {"type":"hello","protocol":1,"engine":"0.1.0","format":1,"lang":"es","rules":"6.9-20261223"}
+    < {"type":"hello","protocol":1,"engine":"0.1.0","format":1,"lang":"es","rules":"6.9-20261221"}
     > {"id":"1","lang":"es","text":"Hola.","timeLimitMs":3000}
     < {"type":"result","id":"1","complete":true,"matches":[]}
     > this is not json
@@ -212,20 +212,30 @@ One file per language: `es.cgd` or `en.cgd`. Created by the build script in `bui
 - **Header:** the first line of the file, a UTF-8 JSON object ending in LF, at most 4096 bytes
   including the LF:
 
-      {"format":1,"language":"es","rules":"6.9-20261223"}
+      {"format":1,"language":"es","rules":"6.9-20261221","payloadBytes":118239076}
 
   - `format`: integer, must be `1`.
   - `language`: `es` or `en`.
-  - `rules`: string of 1 to 64 characters: the LanguageTool version and the build date, `<version>-<YYYYMMDD>`.
+  - `rules`: string of 1 to 64 characters: the version and the date of the LanguageTool snapshot,
+    `<version>-<YYYYMMDD>`. Not the build date, which would make two builds of one zip differ.
+  - `payloadBytes`: integer: the number of bytes after the LF.
   - Other keys are ignored.
-- **Payload:** the rules and the tokenizer, after the header, in the layout the engine defines for
-  format 1. Spelling data is not in the payload. The engine maps the file read-only.
+- **Payload:** three values as bincode 1.3 writes them with `serialize_into`, one after the other
+  with nothing between them: a `String` with the speller options (the argument of `Rules::set_lang`),
+  the `Rules` and the `Tokenizer`. The file ends there. The engine maps it read-only.
+- **Spelling:** the payload has no spelling rules. It keeps the dictionary and its options, because
+  grammar rules use them too: `rule/filter_java.rs` to choose suggestions, `EN_COMPOUNDS` to discard
+  words that do not exist.
 
 Load checks, in order; the first failure is `bad_data` (or `no_data` when the file cannot be opened):
 
 1. The header line exists within 4096 bytes and parses as an object.
 2. `format` is 1; `language` is `es` or `en`; `rules` is 1 to 64 characters.
-3. The whole payload decodes. A truncated or altered payload fails here, at start, not while checking.
+3. The payload has `payloadBytes` bytes.
+4. The whole payload decodes.
+
+There is no checksum: a changed byte that still decodes is not noticed. Corylus checks the SHA-256 of
+the file when it installs it.
 
 Messages name the failed check, for example `format 2 not supported; this engine reads format 1`,
 `language fr not supported`, `data truncated or damaged`.
