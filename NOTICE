@@ -26,6 +26,7 @@ LanguageTool
       text_rules.rs and builtins.rs.
     - Word lists in corylus-grammar/src/builtin_data, src/speller_data and
       configs/en/det_*.txt.
+      The two corpus_extra.txt files (11 words) have no recorded origin.
     - Rules and dictionaries read at build time, which the data files (*.bin)
       are compiled from. They are not in this repository.
     The header of LanguageTool's English grammar.xml says that some of its

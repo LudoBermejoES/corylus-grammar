@@ -39,4 +39,5 @@ The answers of the LanguageTool server are kept in `target/parity/lt-cache.sqlit
 so only the first run with a release asks for them. Delete the file to ask again.
 
 `results-<lang>.tsv` has one line per LanguageTool rule, `default-<lang>.tsv` the default-settings differences (only one engine, or other replacements). Both outputs for every sentence are in `target/parity/raw-<lang>.jsonl`.
-The committed `.tsv` files are the last run of the source repository.
+The committed `.tsv` files are the last run of the source repository, with its `PROPIA_` rules active: they hid some
+LanguageTool matches, so `default-<lang>.tsv` is slightly out of date until the comparison is run again.
