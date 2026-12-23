@@ -19,7 +19,14 @@ fn main() {
     let args: Vec<OsString> = std::env::args_os().skip(1).collect();
     let code = match args.as_slice() {
         [flag, path] if flag == "--data" => {
-            protocol::run(Path::new(path), io::stdin().lock(), io::stdout().lock()) as i32
+            // Windows gives the main thread 1 MB of stack, macOS and Linux 8
+            let path = path.clone();
+            std::thread::Builder::new()
+                .stack_size(8 << 20)
+                .spawn(move || protocol::run(Path::new(&path), io::stdin().lock(), io::stdout().lock()) as i32)
+                .ok()
+                .and_then(|worker| worker.join().ok())
+                .unwrap_or(3) // the exit code of an internal error
         }
         [flag] if flag == "--version" => {
             let version = env!("CARGO_PKG_VERSION");

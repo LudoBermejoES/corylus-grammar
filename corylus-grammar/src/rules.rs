@@ -920,7 +920,8 @@ impl Rules {
                             }
                         }
                     }
-                    true
+                    // out of time: the rule that drops this alert may not have run
+                    !run.clock.over()
                 });
             }
 
