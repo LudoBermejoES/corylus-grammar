@@ -105,7 +105,10 @@ pub enum Usage {
 pub enum Engine {
     Token(TokenEngine),
     // regex with the `fancy_regex` backend is large on the stack
-    Text(Box<Regex>, DefaultHashMap<GraphId, usize>),
+    Text(
+        Box<Regex>,
+        #[serde(serialize_with = "crate::utils::in_key_order")] DefaultHashMap<GraphId, usize>,
+    ),
 }
 
 struct TextMatches<'a, 't> {

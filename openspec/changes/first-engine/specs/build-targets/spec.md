@@ -23,7 +23,7 @@ The shipped program SHALL NOT depend on an HTTP client or server, Java, or Pytho
 - **THEN** none of those crates appears
 
 ### Requirement: Shipped features only
-The shipped program SHALL be built without the `compile`, `bin`, `zh` and `ja` features. The data build is a separate step.
+The shipped program SHALL be built without the `compile` and `bin` features. The data build is a separate step.
 
 #### Scenario: Feature list
 - **WHEN** the release package script runs

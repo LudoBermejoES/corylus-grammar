@@ -123,7 +123,7 @@ struct ModelFields {
 impl From<Model> for ModelFields {
     fn from(model: Model) -> Self {
         let mut pmap: Vec<_> = model.pmap.into_iter().collect();
-        pmap.sort_by_key(|(_, (offset, _))| *offset);
+        pmap.sort_by_key(|(key, (offset, _))| (*offset, *key));
 
         let pmap = pmap
             .into_iter()
@@ -417,6 +417,7 @@ impl MaxentTokenizer {
 #[derive(Serialize, Deserialize, Clone)]
 pub(crate) struct MaxentPosTagger {
     pub(crate) model: Model,
+    #[serde(serialize_with = "crate::utils::in_key_order")]
     pub(crate) tagdict: DefaultHashMap<String, Vec<String>>,
 }
 

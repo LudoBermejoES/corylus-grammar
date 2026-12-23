@@ -10,7 +10,7 @@
 use crate::utils::{bytes::Bytes, strings::StringList};
 use crate::utils::regex::Regex;
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 
 /// Language-specific behavior of the synthesizer,
 /// mirroring overrides of `BaseSynthesizer` subclasses in LanguageTool.
@@ -107,9 +107,9 @@ pub struct Synthesizer {
     /// Interned form strings.
     strings: StringList,
     /// (lemma, pos tag) -> manually added forms (`added.txt`)
-    manual: HashMap<(String, String), Vec<String>>,
+    manual: BTreeMap<(String, String), Vec<String>>,
     /// (lemma, pos tag) -> forms to remove (`removed.txt`, `do-not-synthesize.txt`)
-    removed: HashMap<(String, String), Vec<String>>,
+    removed: BTreeMap<(String, String), Vec<String>>,
     kind: SynthesizerKind,
 }
 
@@ -123,8 +123,8 @@ impl Synthesizer {
             map_bytes: Bytes::default(),
             rows: Rows::default(),
             strings: StringList::default(),
-            manual: HashMap::new(),
-            removed: HashMap::new(),
+            manual: BTreeMap::new(),
+            removed: BTreeMap::new(),
             kind,
         }
     }

@@ -289,7 +289,7 @@ fn build_filter_data(
     lang_code: &str,
 ) -> crate::rule::filter_data::FilterData {
     use crate::rule::filter_data::*;
-    use std::collections::HashMap;
+    use std::collections::{BTreeMap, HashMap};
 
     let mut data = FilterData {
         multitoken_speller_check: matches!(lang_code, "en"),
@@ -432,7 +432,7 @@ fn build_filter_data(
     // confusion pairs: wrong;correct;POSTAG
     if paths.confusion_pairs_path.exists() {
         let text = fs::read_to_string(&paths.confusion_pairs_path).unwrap_or_default();
-        let mut map: HashMap<String, Vec<(String, String)>> = HashMap::new();
+        let mut map: BTreeMap<String, Vec<(String, String)>> = BTreeMap::new();
         for line in text.lines() {
             let line = line.trim();
             if line.is_empty() || line.starts_with('#') {

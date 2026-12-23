@@ -8,6 +8,6 @@ project tracks its tasks in Corylus, not here. Specs are in `openspec/`.
 - Compare: a change that must not alter the alerts is checked by running `scripts/dev/memory.sh` with the
   `check_server` of before and the new one on the same text: equal checksums. Against LanguageTool:
   `build/parity/README.md`.
-- Data files (`*.bin`) are mapped by the running processes: replace them by renaming a new file over the old one,
+- Data files (`*.cgd`, `*.bin`) are mapped by the running processes: replace them by renaming a new file over the old one,
   never overwrite them in place.
 - Do not run `cargo fmt` over whole files: the code is not formatted and the diff would hide the change.

@@ -196,8 +196,17 @@ impl Matcher {
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub(crate) struct TextMatcher {
     pub(crate) matcher: Matcher,
-    #[serde(deserialize_with = "shared_set")]
+    #[serde(serialize_with = "sorted_set", deserialize_with = "shared_set")]
     pub(crate) set: Option<Arc<DefaultHashSet<WordIdInt>>>,
+}
+
+/// See [crate::utils::in_key_order].
+fn sorted_set<S: serde::Serializer>(
+    set: &Option<Arc<DefaultHashSet<WordIdInt>>>,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    let sorted = set.as_ref().map(|set| set.iter().collect::<std::collections::BTreeSet<_>>());
+    sorted.serialize(serializer)
 }
 
 /// Equal word sets of one load share one allocation.
@@ -695,6 +704,7 @@ pub struct Part {
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Composition {
     pub(crate) parts: Vec<Part>,
+    #[serde(serialize_with = "crate::utils::in_key_order")]
     pub(crate) id_to_idx: DefaultHashMap<GraphId, usize>,
 }
 
