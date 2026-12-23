@@ -235,10 +235,14 @@ mod regex_impl_onig {
     use std::error::Error;
     use std::time::Instant;
 
-    /// Steps back in one search. It bounds the time a pattern can take: about 50 ms for the
-    /// slowest one, the segmentation of an open parenthesis. The limit of Oniguruma, 100
-    /// times as high, let that one run for seconds and then failed.
+    /// Steps back in one search. The limit of Oniguruma, 100 times as high, let the
+    /// segmentation of an open parenthesis run for seconds and then failed.
     const RETRY_LIMIT: u32 = 100_000;
+
+    /// How far a match can see. The steps forward have no limit of their own, so on a text
+    /// of 30,000 characters one search could run for seconds. Only a pair of parentheses or
+    /// quotes with more than this between them is read in another way.
+    const REACH: usize = 4096;
 
     fn limits() -> onig::MatchParam {
         let mut limits = onig::MatchParam::default();
@@ -367,55 +371,52 @@ mod regex_impl_onig {
         }
 
         /// The first match that starts at byte `from` or later, if it is found before the
-        /// deadline. Where a pattern takes too many steps from one start, that start is no
-        /// match and the search goes on with the next one. (The calls of `onig` without
-        /// match parameters panic instead.)
+        /// deadline. A match sees `REACH` bytes after its start at least, and not much more.
+        /// Where a pattern takes too many steps from one start, that start is no match and
+        /// the search goes on with the next one. (The calls of `onig` without match
+        /// parameters panic instead.)
         fn captures_from<'t>(
             &self,
             text: &'t str,
             from: usize,
             deadline: Option<Instant>,
         ) -> Option<Captures<'t>> {
+            const OPTIONS: onig::SearchOptions = onig::SearchOptions::SEARCH_OPTION_NONE;
+            let is_over = || deadline.map_or(false, |deadline| Instant::now() >= deadline);
+            // `at`, or the start of the next character
+            let boundary = |at: usize| (at..text.len()).find(|at| text.is_char_boundary(*at)).unwrap_or(text.len());
+
             let mut region = onig::Region::new();
             let mut start = from;
-            // how many bytes of starts to try in one search. A scan without steps back has no
-            // limit, so the time is asked after some 8 million characters at most.
-            let max_window = match deadline {
-                Some(_) => (8_000_000 / (text.len() + 1)).max(16),
-                None => text.len(),
-            };
-            let mut window = max_window;
-            loop {
-                if deadline.map_or(false, |deadline| Instant::now() >= deadline) {
-                    return None;
-                }
-                let first_char = text[start..].chars().next().map_or(0, char::len_utf8);
-                let mut end = start.saturating_add(window.max(first_char)).min(text.len());
-                while !text.is_char_boundary(end) {
-                    end += 1;
-                }
-                let found = self.regex.search_with_param(
-                    text,
-                    start,
-                    end,
-                    onig::SearchOptions::SEARCH_OPTION_NONE,
-                    Some(&mut region),
-                    limits(),
-                );
-                match found {
-                    Ok(Some(_)) => return Some(Captures(region, text)),
-                    // the limit counts for all the starts together: try them one by one,
-                    // then more and more again
-                    Err(_) if end - start > first_char => window = 1,
-                    // a start that failed may be followed by an empty match at the end
-                    Ok(None) if end == text.len() => return None,
-                    Err(_) if first_char == 0 => return None,
-                    _ => {
-                        start = end;
-                        window = window.saturating_mul(2).min(max_window);
+            while !is_over() {
+                let end = boundary(start + 2 * REACH);
+                // the starts after this one do not see enough yet
+                let last = if end == text.len() { end } else { boundary(start + REACH) };
+                // The text itself is cut: a search with a range that ends before the text
+                // also takes that for the end of what a match sees.
+                let part = &text[..end];
+                match self.regex.search_with_param(part, start, end, OPTIONS, Some(&mut region), limits()) {
+                    Ok(Some(at)) if at <= last => return Some(Captures(region, text)),
+                    Ok(_) => {}
+                    // the limit counts for all the starts together: try them one by one
+                    Err(_) => {
+                        let starts = (start..=last).filter(|at| text.is_char_boundary(*at));
+                        for at in starts.take_while(|_| !is_over()) {
+                            let part = &text[..boundary(at + REACH)];
+                            let found =
+                                self.regex.match_with_param(part, at, OPTIONS, Some(&mut region), limits());
+                            if let Ok(Some(_)) = found {
+                                return Some(Captures(region, text));
+                            }
+                        }
                     }
                 }
+                if end == text.len() {
+                    return None;
+                }
+                start = last;
             }
+            None
         }
 
         pub fn is_match(&self, text: &str) -> bool {
@@ -660,5 +661,47 @@ mod tests {
         assert_eq!(spans(r"b|(?=,)", "ñb,ñ"), [(2, 3)]);
         assert_eq!(spans("", "ñ😀"), [(0, 0), (2, 2), (6, 6)]);
         assert_eq!(Regex::new("(é)(x)?".into()).replace_all("aéb", "$1$1-$2"), "aéé-b");
+    }
+
+    #[cfg(feature = "regex-onig")]
+    #[test]
+    fn a_long_text_gives_the_matches_of_its_paragraphs() {
+        let line = "El niño (que vino. ayer) dijo: ¿Qué? y se fue... luego, 25 h. Después\n";
+        let text = line.repeat(500);
+        for regex in [
+            r"(?=(?:\([^\)]*?[\.:][\s\u00A0])([^\)\r\n]*\)))",
+            r"(?=(?:\b\p{L}+[.:!?…]+\s)([¡¿]*\p{Lu}))",
+            r"(?=(?:\.\.\s+)(\p{Ll}))",
+            r"(?<=[ ])\p{Lu}\p{L}*",
+            r"\([\s\S]*?\)",
+            r"luego|(?i)QUE",
+            r".+",
+            r"\d+",
+            r"\bniño",
+        ] {
+            let regex = Regex::new(regex.into());
+            let spans = |text: &str| -> Vec<_> {
+                let groups = |c: super::Captures| -> Vec<_> {
+                    c.iter().map(|m| m.map(|m| (m.start(), m.end()))).collect()
+                };
+                regex.captures_iter(text).map(groups).collect()
+            };
+            // two lines, because some matches look at the next one
+            let first: Vec<_> = spans(&line.repeat(2)).into_iter().filter(|m| m[0].unwrap().0 < line.len()).collect();
+            assert!(!first.is_empty(), "{:?}", regex);
+            let found = spans(&text);
+            for (i, line_start) in (0..text.len()).step_by(line.len()).enumerate().take(499) {
+                let moved: Vec<Vec<_>> = first
+                    .iter()
+                    .map(|m| m.iter().map(|m| m.map(|(a, b)| (a + line_start, b + line_start))).collect())
+                    .collect();
+                assert_eq!(found[i * first.len()..(i + 1) * first.len()], moved[..], "{:?} {}", regex, i);
+            }
+        }
+        // after a start over the retry limit too
+        let text = format!("{} x{}y", "a".repeat(40), "x".repeat(2000));
+        let regex = Regex::new("(a*)*b|x+y".into());
+        let found: Vec<_> = regex.find_iter(&text).map(|m| (m.start(), m.end())).collect();
+        assert_eq!(found, [(41, text.len())]);
     }
 }

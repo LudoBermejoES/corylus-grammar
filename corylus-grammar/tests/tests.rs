@@ -890,6 +890,14 @@ fn a_check_ends_at_its_time_limit() {
                 assert!(checked.complete || taken >= limit);
             }
         }
+        // a limit that is not reached changes nothing, also in a text that is read in parts
+        let long = "Dado a que vino (a las 3. h. y luego), he are here... the the end. ".repeat(200);
+        let found = |deadline| {
+            let checked = rules.check(&long, &tokenizer, None, deadline);
+            assert!(checked.complete);
+            format!("{:?}", checked.suggestions)
+        };
+        assert_eq!(found(Some(Instant::now() + 60 * limit)), found(None));
         let paragraph = words.repeat(1000 / words.len());
         let checked = rules.check(&paragraph, &tokenizer, None, Some(Instant::now() + 3 * limit));
         assert!(checked.complete);

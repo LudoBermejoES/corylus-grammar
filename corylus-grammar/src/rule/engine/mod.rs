@@ -44,6 +44,9 @@ impl TokenEngine {
                         let end = graph.by_id(antipattern.end).span.char().end;
                         spans.push(start..end);
                     }
+                    if sentence.clock().over() {
+                        return spans;
+                    }
                 }
             }
         }
@@ -55,10 +58,17 @@ impl TokenEngine {
     /// they touch.
     fn matches<'t>(&'t self, sentence: &'t MatchSentence, usage: Usage) -> Vec<MatchGraph<'t>> {
         let all = |immunized: &[bool]| {
-            (0..sentence.len())
-                .take_while(|i| !sentence.clock().over_at(*i))
-                .filter_map(|i| self.composition.apply(sentence, i, immunized))
-                .collect::<Vec<_>>()
+            let mut found = Vec::new();
+            for i in (0..sentence.len()).take_while(|i| !sentence.clock().over_at(*i)) {
+                if let Some(graph) = self.composition.apply(sentence, i, immunized) {
+                    found.push(graph);
+                    // a match goes over the whole sentence, which can be long
+                    if sentence.clock().over() {
+                        break;
+                    }
+                }
+            }
+            found
         };
 
         let mut matches = all(&[]);

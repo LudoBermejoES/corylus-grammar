@@ -37,7 +37,9 @@ matches found and `complete: false`. Reason: on 30,000 characters without punctu
 disambiguation alone takes up to 3 s, and on repeated signs a single rule or the splitting takes
 longer still. A text whose sentences are not all read by the limit gets no matches, because the rules
 on the whole text need them all. A rule that is cut gives no matches: without its antipatterns they
-could be false. Alternative rejected: kill only, which loses the matches already found.
+could be false. A regex match sees 4096 bytes after its start at least and 8192 at most, because
+Oniguruma cannot be stopped inside one search: a longer pair of parentheses can be split into
+sentences. Alternative rejected: kill only, which loses the matches already found.
 
 **6. Spelling and variant rules.** The engine has no spelling rules. A request with `variant` runs two
 sets of rules for that request only:
