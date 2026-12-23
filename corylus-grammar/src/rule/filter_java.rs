@@ -692,16 +692,6 @@ mod date {
         replacements: Vec<String>,
     ) -> Option<JavaOutcome> {
         let year_str = ctx.arg("year")?;
-        if std::env::var("CORYLUS_GRAMMAR_DEBUG_FILTER").is_ok() {
-            eprintln!(
-                "FutureDateFilter: year={:?} month={:?} day={:?} matched_tokens={:?} span={:?}",
-                year_str,
-                ctx.arg("month"),
-                ctx.arg("day"),
-                ctx.matched_tokens,
-                ctx.span
-            );
-        }
         let month_str = ctx.arg("month")?;
         let day_str = ctx.arg("day")?;
 
@@ -1042,9 +1032,6 @@ mod multitoken {
         if underlined_error.chars().count() > 50 || letters < 2 {
             return None;
         }
-        if std::env::var("CORYLUS_GRAMMAR_DEBUG_FILTER").is_ok() {
-            eprintln!("MultitokenSpellerFilter: error={:?} data={}", underlined_error, ctx.data.multitoken.is_some());
-        }
 
         let all_accepted = ctx.data.multitoken_speller_check
             && !underlined_error
@@ -1052,9 +1039,6 @@ mod multitoken {
                 .any(|w| !is_known_word_ctx(ctx, w));
 
         let replacements = get_suggestions(suggester, ctx, &underlined_error, all_accepted);
-        if std::env::var("CORYLUS_GRAMMAR_DEBUG_FILTER").is_ok() {
-            eprintln!("MultitokenSpellerFilter: suggestions={:?}", replacements);
-        }
         if replacements.is_empty() {
             return None;
         }
@@ -1474,13 +1458,6 @@ fn find_suggestions(ctx: &mut FilterCtx, variant: FindSuggVariant) -> Option<Jav
     let mut used_lemmas: Vec<String> = Vec::new();
 
     let suggestions = spelling_suggestions(ctx, variant, &word);
-    if std::env::var("CORYLUS_GRAMMAR_DEBUG_FILTER").is_ok() {
-        eprintln!(
-            "FindSuggestions: word={:?} candidates={:?}",
-            word,
-            &suggestions.iter().take(15).cloned().collect::<Vec<_>>()
-        );
-    }
 
     for suggestion in suggestions {
         if replacements.len() >= 2 * MAX_SUGGESTIONS {

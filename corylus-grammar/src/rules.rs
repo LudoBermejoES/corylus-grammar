@@ -201,19 +201,6 @@ fn clean_overlapping(suggestions: Vec<Suggestion>, lang: Option<&str>) -> Vec<Su
         };
         let mut cur_priority = priority_of(&rule_match);
         let mut prev_priority = priority_of(&prev);
-        if std::env::var("CORYLUS_GRAMMAR_DEBUG_OVERLAP").is_ok() {
-            eprintln!(
-                "[OVL] cur={:?}[{},{}]p{} prev={:?}[{},{}]p{}",
-                rule_match.source(),
-                cur_from,
-                cur_to,
-                cur_priority,
-                prev.source(),
-                prev_from,
-                prev_to,
-                prev_priority
-            );
-        }
         if cur_priority == prev_priority {
             // take the longest error:
             cur_priority = (cur_to - cur_from) as isize;
