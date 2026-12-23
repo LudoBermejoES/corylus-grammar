@@ -5,7 +5,7 @@
 See proposal.md for the why. Measured on a Mac with Apple M4, 24 GB, macOS 27.2, release build
 with LTO and `opt-level = "s"`, as in Corylus; numbers from the study's update section
 (`estudio-gramatica-corylus.md`, 2026-12-23). The rule engine is nlprule's `Rules` and `Tokenizer`
-from corylus-grammar-ruler at 04baf06, which is Rust, `Send + Sync`, and parallel with rayon.
+from the fork corylus-grammar-ruler at 04baf06, which is Rust, `Send + Sync`, and parallel with rayon.
 
 ## Goals / Non-Goals
 
@@ -71,8 +71,9 @@ pins, before the editor uses it.
 Reason: the team rule that releases are built locally. Tests run with `cargo test --release` on
 each machine; `scripts/` holds the release package script.
 
-**12. `check_server` is a development tool.** It is in the `bin` feature, which the shipped program does
-not have. The parity runs of `build/parity/` need it.
+**12. `check_server` is for the parity runs only.** It is built with the `compile` and `bin` features
+and is not shipped. Reason: the parity tools in `build/parity/` read its output, which has more
+fields than the protocol.
 
 ## Protocol
 
@@ -98,8 +99,8 @@ Protocol version **1**. The data format is **1**. Both are reported by `--versio
   break inside a message.
 - Readers strip one trailing CR (0x0D) before parsing. Writers send LF only.
 - An empty line (after the CR strip) is ignored and gets no answer.
-- stderr carries log text for people. It never carries request or answer text. The client keeps the
-  last 4 KiB of stderr for diagnostics.
+- stderr carries log text for people. It never carries request or answer text. The client reads
+  stderr to its end, so that the engine never waits, and drops it.
 
 ### Hello (engine to client)
 
@@ -129,12 +130,13 @@ Unknown fields are ignored. Field names are case-sensitive.
     {"type":"result","id":"12","complete":false,"reason":"time_limit","matches":[]}
 
 - `complete` is `true` when every rule ran before the limit. `reason` appears only when `complete` is `false`, and its only value is `time_limit`.
-- Match fields: `rule` is the rule id as nlprule gives it, `CATEGORY/GROUP/N`; `category` is its first
+- Match fields: `rule` is the rule id as the engine gives it, `CATEGORY/GROUP/N` or without category; `category` is its first
   segment; `message` is the rule's message; `start` and `end` are UTF-16 code units from the start of
   `text`, `start` inclusive and `end` exclusive; `replacements` is an array of strings, possibly empty.
 - Matches are sorted by `start`, then `end`, then `rule`.
-- Task E1 checks that the first segment of `rule` is the LanguageTool category name (`GRAMMAR`,
-  `STYLE`, `TYPOS`, and so on). If it is not, the mapping is written in the protocol before E6.
+- `category` is a LanguageTool category (`GRAMMAR`, `STYLE`, `TYPOS`) only for the rules of its XML
+  files. A rule ported from Java or read from a word list has an id without category, such as
+  `UPPERCASE_SENTENCE_START` or `ES_SIMPLE_REPLACE/...`: its `category` is that first segment.
 
 ### Error (engine to client)
 
@@ -146,7 +148,7 @@ Unknown fields are ignored. Field names are case-sensitive.
 | `bad_request` | Not a JSON object; a field missing or of the wrong type; `id` out of range; `timeLimitMs` out of range; `variant` not allowed; invalid text. `id` is echoed when it can be read, otherwise null. | Keeps running |
 | `too_large` | A request line over 1,048,576 bytes before its LF. `id` is null. | Keeps running; discards input to the next LF without storing it |
 | `wrong_language` | `lang` differs from hello. | Keeps running |
-| `internal` | A panic while checking. | Exits 3 after this line |
+| `internal` | A panic while checking. A stack overflow or a fault in a C library ends the process without this line. | Exits 3 after this line |
 | `no_data` | Startup only: the data file cannot be opened. | Exits 2 |
 | `bad_data` | Startup only: the data file fails a check in "Data file". | Exits 2 |
 

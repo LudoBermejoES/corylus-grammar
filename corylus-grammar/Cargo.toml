@@ -1,6 +1,6 @@
 [package]
 name = "corylus-grammar"
-version = "0.6.4"
+version = "0.1.0"
 authors = ["Benjamin Minixhofer <bminixhofer@gmail.com>"]
 edition = "2018"
 license = "LGPL-2.1-or-later"
@@ -75,6 +75,10 @@ compile = [
     "roxmltree",
     "regex-onig",
 ]
+
+[[bin]]
+name = "corylus-grammar"
+path = "src/bin/corylus_grammar.rs"
 
 [[bin]]
 name = "compile"

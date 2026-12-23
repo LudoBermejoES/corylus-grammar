@@ -9,7 +9,7 @@ cargo build -p corylus-grammar   # code behind compile/bin must not leak into th
 cargo test --features "$F" --lib --bins
 # the integration tests read storage/, which is not in git
 if [ -f storage/en_tokenizer.bin ] && [ -f storage/en_rules.bin ] && [ -f storage/es_rules.bin ]; then
-  cargo test --features "$F" --test tests --test data_file --no-fail-fast
+  cargo test --features "$F" --test tests --test data_file --test protocol --no-fail-fast
 else
   echo "check: SKIPPED integration tests: build the data files first (README.md)" >&2
 fi
