@@ -1,0 +1,11 @@
+{
+    "allow_errors": true,
+    "ignore_ids": [],
+    "word_chars": "±§©@€£¥$-¨°%‰‱&\ufffd\u00ad¬\uff0c\uff1f",
+    "join_urls": true,
+    "extra_join_regexes": [
+        "(?<!:)@?\\b[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@(?:\\[\\d{1,3}(?:\\.\\d{1,3}){3}\\]|(?:[a-zA-Z0-9-]+\\.)+[a-zA-Z]{2,})\\b"
+    ],
+    "split_edge_hyphens": true,
+    "apostrophe_glue_after_known": true
+}

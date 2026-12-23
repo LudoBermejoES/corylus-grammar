@@ -1,0 +1,43 @@
+corylus-grammar
+===============
+
+The crate as a whole is licensed under the GNU Lesser General Public License,
+version 2.1 or (at your option) any later version (LICENSE), because
+parts of it are translated from LanguageTool.
+
+It is derived from nlprule, through the fork corylus-grammar-ruler (commit
+04baf06). The files were changed: languages other than English and Spanish were
+removed, LanguageTool's Java rules were ported to Rust, the crate was renamed,
+among other changes.
+
+Parts
+-----
+
+nlprule
+    Copyright (c) Benjamin Minixhofer and contributors.
+    MIT (LICENSE-MIT) or Apache-2.0 (LICENSE-APACHE).
+    https://github.com/bminixhofer/nlprule
+
+LanguageTool
+    Copyright (c) the LanguageTool authors. LGPL 2.1 or later.
+    https://github.com/languagetool-org/languagetool
+    - Java rules translated to Rust, among others in
+      corylus-grammar/src/rule/filter_java.rs, rule/morfologik.rs,
+      text_rules.rs and builtins.rs.
+    - Word lists in corylus-grammar/src/builtin_data, src/speller_data and
+      configs/en/det_*.txt.
+    - Rules and dictionaries read at build time, which the data files (*.bin)
+      are compiled from. They are not in this repository.
+    The header of LanguageTool's English grammar.xml says that some of its
+    rules come from After the Deadline under the "GNU GPL", and
+    builtin_data/en/diacritics.txt says it is based on After the Deadline.
+
+OpenNLP
+    Apache-2.0 (LICENSE-APACHE). https://opennlp.apache.org/
+    The English chunker (src/tokenizer/chunk.rs) and build/chunker.py are ports
+    of OpenNLP code. The English data files contain the OpenNLP models that
+    LanguageTool ships.
+
+srx
+    corylus-grammar/src/segment.rs is adapted from the srx crate 0.1.4,
+    MIT (LICENSE-MIT) or Apache-2.0 (LICENSE-APACHE).

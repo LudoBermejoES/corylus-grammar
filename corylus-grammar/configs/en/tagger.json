@@ -1,0 +1,15 @@
+{
+    "use_compound_split_heuristic": false,
+    "always_add_lower_tags": true,
+    "extra_tags": [
+        "PCT",
+        "ORD",
+        "SYM",
+        "RB_SENT",
+        "_IS_URL",
+        "_multiword_",
+        "_apostrophe_contraction_"
+    ],
+    "retain_last": true,
+    "english_fallbacks": true
+}

@@ -1,0 +1,9 @@
+[workspace]
+members = [
+    "corylus-grammar",
+]
+
+# corylus-grammar is really slow without optimizations (esp. compiling binaries)
+[profile.dev]
+opt-level = 2
+build-override = { opt-level = 2 }

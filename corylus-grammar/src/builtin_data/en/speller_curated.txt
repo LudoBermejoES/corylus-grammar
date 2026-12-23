@@ -1,0 +1,752 @@
+# LT AbstractEnglishSpellerRule curated suggestions: only|top|topci, key, replacements;
+# never: words that are not suggested
+only	[Pp]rofileration	rofileration>roliferation
+only	[Cc]emetary	emetary>emetery
+only	[Cc]emetaries	emetaries>emeteries
+only	[Bb]asicly	asicly>asically
+only	[Bb]eleives?	eleive>elieve
+only	[Bb]elives?	elive>elieve
+only	[Bb]izzare	izzare>izarre
+only	[Cc]ompletly	ompletly>ompletely
+only	[Dd]issapears?	issapear>isappear
+only	[Ff]arenheit	arenheit>ahrenheit
+only	[Ff]reinds?	reind>riend
+only	[Ii]ncidently	ncidently>ncidentally
+only	[Ii]nterupts?	nterupt>nterrupt
+only	[Ll]ollypops?	ollypop>ollipop
+only	[Oo]cassions?	cassion>ccasion
+only	[Oo]ccurances?	ccurance>ccurrence
+only	[Pp]ersistant	ersistant>ersistent
+only	[Pp]eices?	eice>iece
+only	[Ss]eiges?	eige>iege
+only	[Ss]upercedes?	upercede>upersede
+only	[Tt]hreshholds?	hreshhold>hreshold
+only	[Tt]ommorrows?	ommorrow>omorrow
+only	[Tt]ounges?	ounge>ongue
+only	[Ww]ierd	ierd>eird
+only	[Ss]argent	argent>ergeant
+only	swimmed	swam
+only	misspelt	misspelled
+only	[Ad]hoc	ad hoc
+only	[De]eactive	inactive
+only	[Hh]ubspot	HubSpot
+only	[Uu]rl	URL
+only	[Hh]ttp	HTTP
+only	[Hh]ttps	HTTPS
+only	[Ff]yi	FYI
+only	european	European
+only	europeans	Europeans
+only	[Dd]evops	DevOps
+only	microsoft	Microsoft
+only	[Ll]anguagetool	LanguageTool
+only	[hH]on[kg]kong	Hong Kong
+only	october	October
+only	september	September
+only	december	December
+only	november	November
+only	april	April
+only	afaik	AFAIK
+only	january	January
+only	[Aa]dmittingly	dmittingly>dmittedly
+only	english	English
+only	spanish	Spanish
+only	undeterministic	nondeterministic
+only	[Ww]dyt	WDYT
+only	intransparent(ly)?	in>un
+only	[UuIi]ncompliant	non-compliant
+only	ux	UX
+only	[Gg]itlab	GitLab
+only	[Bb]onafide	onafide>ona fide
+only	[Aa]llright	llright>lright
+only	[Aa]ddons?	ddon>dd-on
+only	[Ww]hereever	hereever>herever
+only	[Ww]hatsapp	WhatsApp
+only	[Uu]ninspirational	ninspirational>ninspiring
+only	jetlagged	jet-lagged
+only	[Mm]acbooks?	acbook>acBook
+only	[Ll]ikelyhood	ikelyhood>ikelihood
+only	[Uu]necessary	necessary>nnecessary
+only	[Ff]orseeable	orseeable>oreseeable
+only	[Uu]nforseeable	orseeable>oreseeable
+only	[Ff]orseeably	orseeably>oreseeably
+only	[Uu]nforseeably	orseeably>oreseeably
+only	[Qq]uill?bot	QuillBot
+only	QuilBot	QuillBot
+only	tv	TV|to
+only	[Jj]ist	just|gist
+topci	json	Jason
+topci	bmps	BMPs
+topci	ppts	PPTs
+topci	italia	Italy
+topci	copenhague	Copenhagen
+topci	applepay	Apple Pay
+topci	&&	&
+topci	wensday	Wednesday
+topci	interweb	internet
+topci	interwebs	internet
+topci	srilanka	Sri Lanka
+topci	pcs	PCs
+topci	oconnor	O'Connor
+topci	oconor	O'Conor
+topci	obrien	O'Brien
+topci	odonnell	O'Donnell
+topci	oneill	O'Neill
+topci	oneil	O'Neil
+topci	oconnell	O'Connell
+topci	todo	To-do|To do
+topci	todos	To-dos
+topci	elearning	e-learning
+topci	g-mail	Gmail
+topci	playstation	PlayStation
+topci	iam	I am|I'm
+topci	kpop	K-pop
+topci	defenate	definite
+topci	defenately	definitely
+topci	trumpian	Trumpist
+topci	trumpians	Trumpists
+topci	UberEats	Uber Eats
+topci	KWH	kWh
+topci	MWH	MWh
+topci	xray	X-ray
+topci	xrays	X-rays
+topci	soo	so|too|son
+top	Ths	This|The
+top	prev	previous
+top	kilotonne	kiloton
+top	kilotonnes	kilotons
+top	litehouse	lighthouse
+top	Litehouse	Lighthouse
+top	whitout	without|white out
+top	Whitout	Without|White out
+top	compability	compatibility
+top	Compability	Compatibility
+top	enroute	en route
+top	teasered	teased
+top	teasering	teasing
+top	stealed	stole|stolen
+top	stealt	stole|stolen
+top	ignight	ignite
+top	Ignight	Ignite
+top	ignights	ignites
+top	Ignights	Ignites
+top	ignighted	ignited
+top	Ignighted	Ignited
+top	ignighting	igniting
+top	Ignighting	Igniting
+top	transcripted	transcribed
+top	transcripting	transcribing
+top	incase	in case
+top	Incase	In case
+top	admittably	admittedly
+top	Admittably	Admittedly
+top	fam	family|fame
+top	awnser	answer
+top	Awnser	Answer
+top	awnsers	answers
+top	Awnsers	Answers
+top	megatonne	megaton
+top	Megatonne	Megaton
+top	megatonnes	megatons
+top	Megatonnes	Megatons
+top	retd	retd.|retired
+top	Retd	Retd.|Retired
+top	intransparent	non-transparent|lacking transparency
+top	repetion	repetition
+top	Repetion	Repetition
+top	repetions	repetitions
+top	Repetions	Repetitions
+top	rom	room
+top	th	the
+top	transman	trans man
+top	Transman	Trans man
+top	transmen	trans men
+top	Transmen	Trans men
+top	transwoman	trans woman
+top	Transwoman	Trans woman
+top	transwomen	trans women
+top	Transwomen	Trans women
+top	litterly	literally
+top	Litterly	Literally
+top	abt	about
+top	ley	let
+top	Ley	Let
+top	becuz	because
+top	becus	because
+top	lullabys	lullabies
+top	Lullabys	Lullabies
+top	forceably	forcibly
+top	Forceably	Forcibly
+top	accidently	accidentally
+top	Accidently	Accidentally
+top	aer	are|air
+top	Aer	Are|Air
+top	downie	downy
+top	Downie	Downy
+top	happing	happening
+top	Happing	Happening
+top	se	see
+top	maam	ma'am|madam
+top	Maam	Ma'am|Madam
+top	mam	ma'am
+top	Mam	Ma'am
+top	evidents	evidence
+top	Evidents	Evidence
+top	greatfull	grateful
+top	Greatfull	Grateful
+top	verticle	vertical
+top	Verticle	Vertical
+top	definaly	definitely
+top	Definaly	Definitely
+top	definally	definitely
+top	Definally	Definitely
+top	handable	handleable
+top	Handable	Handleable
+top	sal-ammoniac	sal ammoniac
+top	mumbo-jumbo	mumbo jumbo
+top	Mumbo-jumbo	Mumbo jumbo
+top	Mumbo-Jumbo	Mumbo Jumbo
+top	Tuffed	Toughed
+top	tuffed	toughed
+top	biosim	biosimilar
+top	biosims	biosimilars
+top	Tuffest	Toughest
+top	tuffest	toughest
+top	Tuffer	Tougher
+top	tuffer	tougher
+top	devast	devastate
+top	devasts	devastates
+top	devasted	devastated
+top	devasting	devastating
+top	Fundrace	Fundraise
+top	fundrace	fundraise
+top	Fundraces	Fundraises
+top	fundraces	fundraises
+top	Fundracing	Fundraising
+top	fundracing	fundraising
+top	Fundraced	Fundraised
+top	fundraced	fundraised
+top	withing	within
+top	Withing	Within
+top	hollyday	holiday
+top	Hollyday	Holiday
+top	hollydays	holidays
+top	Hollydays	Holidays
+top	overnite	overnight
+top	Overnite	Overnight
+top	tonite	tonight
+top	Tonite	Tonight
+top	nite	night
+top	Nite	Night
+top	nites	nights
+top	Nites	Nights
+top	upto	up to|unto
+top	Upto	Up to|Unto
+top	prolly	probably
+top	corse	course
+top	util	utility
+top	Util	Utility
+top	prorata	pro rata
+top	pro-rata	pro rata
+top	Prorata	Pro rata
+top	Pro-rata	Pro rata
+top	wast	was|waste|waist|wasn't
+top	Wast	Was|Waste|Waist|Wasn't
+top	drag&drop	drag & drop
+top	Drag&drop	Drag & drop
+top	Drag&Drop	Drag & Drop
+top	copy&paste	copy & paste
+top	Copy&paste	Copy & paste
+top	Copy&Paste	Copy & Paste
+top	hiphop	hip-hop
+top	Hiphop	Hip-hop|Hip-Hop
+top	ap	app|up|AP
+top	Ap	App|Up|AP
+top	aps	apps
+top	Aps	Apps
+top	hehe	he-he
+top	Hehe	He-he
+top	politeful	polite
+top	Politeful	Polite
+top	defacto	de facto
+top	Defacto	De facto
+top	rethoric	rhetoric
+top	Rethoric	Rhetoric
+top	differently-abled	differently abled
+top	Differently-abled	Differently abled
+top	data-uri	data URI
+top	Ppl	People
+top	Si	Is
+top	si	is
+top	pcs	PCs
+top	constits	consists
+top	ect	etc
+top	fastly	fast
+top	carrie	carry
+top	bare-bone	bare-bones|bare-boned
+top	Bare-bone	Bare-bones|Bare-boned
+top	mae	make|MAE|may|May|man
+top	transportion	transportation
+top	Transportion	Transportation
+top	presention	presentation
+top	Presention	Presentation
+top	presension	presentation
+top	Presension	Presentation
+top	realtime	real-time
+top	Realtime	Real-time
+top	morphium	morphine
+top	Morphium	Morphine
+top	morphiums	morphines
+top	Morphiums	Morphines
+top	approvement	approval
+top	Approvement	Approval
+top	approvements	approvals
+top	Approvements	Approvals
+top	ciggarets	cigarettes
+top	Ciggarets	Cigarettes
+top	pro-bono	pro bono
+top	Pro-bono	Pro bono
+top	probono	pro bono
+top	Probono	Pro bono
+top	electronical	electronic|electronically
+top	Electronical	Electronic|Electronically
+top	unpolite	impolite
+top	armys	armies
+top	Armys	Armies
+top	tarrif	tariff
+top	Tarrif	Tariff
+top	tarrifs	tariffs
+top	Tarrifs	Tariffs
+top	techy	techie
+top	Techy	Techie
+top	techys	techies
+top	Techys	Techies
+top	non-techy	non-techie
+top	pharmasuitable	pharmaceutical
+top	storie	story|store|stories
+top	Storie	Story|Store|Stories
+top	ensuite	en suite
+top	Ensuite	En suite
+top	insite	insight
+top	insites	insights
+top	Insite	Insight
+top	Insites	Insights
+top	thouraly	thoroughly
+top	heiaracky	hierarchy
+top	on-prem	on-premise
+top	sin-off	sign-off
+top	sin-offs	sign-offs
+top	Sin-off	Sign-off
+top	Sin-offs	Sign-offs
+top	Alot	A lot
+top	alot	a lot
+top	DDOS	DDoS
+top	disencouraged	discouraged
+top	Disencouraged	Discouraged
+top	async	asynchronous|asynchronously
+top	Async	Asynchronous|Asynchronously
+top	endevours	endeavours
+top	endevors	endeavors
+top	endevour	endeavour
+top	endevor	endeavor
+top	industrys	industries|industry's|industry
+top	Industrys	Industries|Industry's|Industry
+top	partys	parties|party's|party
+top	Partys	Parties|Party's|Party
+top	countrys	countries|country's|country
+top	Countrys	Countries|Country's|Country
+top	bodys	bodies|body's|body
+top	Bodys	Bodies|Body's|Body
+top	ladys	ladies|lady's|lady
+top	Ladys	Ladies|Lady's|Lady
+top	citys	cities|city's|city
+top	Citys	Cities|City's|City
+top	batterys	batteries|battery's|battery
+top	Batterys	Batteries|Battery's|Battery
+top	technologys	technologies|technology's|technology
+top	Technologys	Technologies|Technology's|Technology
+top	childrens	children's|children
+top	Childrens	Children's|Children
+top	countys	counties|county's|county
+top	Countys	Counties|County's|County
+top	familys	families|family's|family
+top	Familys	Families|Family's|Family
+top	Thak	Thank
+top	thak	thank
+top	dieing	dying
+top	Dieing	Dying
+top	Supposably	Supposedly
+top	supposably	supposedly
+top	dem	them
+top	Dem	Them
+top	infact	in fact
+top	Infact	In fact
+top	ad-hoc	ad hoc
+top	adhoc	ad hoc
+top	Ad-hoc	Ad hoc
+top	Adhoc	Ad hoc
+top	ad-on	add-on
+top	add-o	add-on
+top	acc	account|accusative
+top	Acc	Account|Accusative
+top	ºC	°C
+top	jus	just|juice
+top	Jus	Just|Juice
+top	sayed	said
+top	sess	says|session|cess
+top	Addon	Add-on
+top	Addons	Add-ons
+top	ios	iOS
+top	yrs	years
+top	standup	stand-up
+top	standups	stand-ups
+top	Standup	Stand-up
+top	Standups	Stand-ups
+top	Playdough	Play-Doh
+top	playdough	Play-Doh
+top	biggy	biggie
+top	lieing	lying
+top	preffered	preferred
+top	preffering	preferring
+top	reffered	referred
+top	reffering	referring
+top	passthrough	pass-through
+top	&&	&
+top	cmon	c'mon
+top	Cmon	C'mon
+top	da	the
+top	Da	The
+top	Vue	Vue.JS
+top	errornous	erroneous
+top	brang	brought
+top	brung	brought
+top	thru	through
+top	pitty	pity
+top	barbwire	barbed wire
+top	barbwires	barbed wires
+top	monkie	monkey
+top	Monkie	Monkey
+top	monkies	monkeys
+top	Monkies	Monkeys
+top	Daddys	Daddy's|Daddies
+top	Mommys	Mommy's|Mommies
+top	daddys	daddy's|daddies
+top	mommys	mommy's|mommies
+top	dat	that|day
+top	Dat	That|Day
+top	speach	speech
+top	icecreem	ice cream
+top	math	maths
+top	fora	for a
+top	fomr	form|from
+top	lotsa	lots of
+top	tryna	trying to
+top	coulda	could have
+top	shoulda	should have
+top	woulda	would have
+top	tellem	tell them
+top	Tellem	Tell them
+top	Webex	WebEx
+top	didint	didn't
+top	Didint	Didn't
+top	wasint	wasn't
+top	hasint	hasn't
+top	doesint	doesn't
+top	ist	is
+top	Boing	Boeing
+top	te	the
+top	todays	today's
+top	Todays	Today's
+top	todo	to-do|to do
+top	todos	to-dos|to do
+top	heres	here's
+top	Heres	Here's
+top	aways	always
+top	McDonalds	McDonald's
+top	ux	UX
+top	ive	I've
+top	infos	informations
+top	Infos	Informations
+top	prios	priorities
+top	Prio	Priority
+top	prio	priority
+top	Ecommerce	E-Commerce
+top	ezine	e-zine
+top	Ezine	E-zine
+top	ezines	e-zines
+top	Ezines	E-zines
+top	ebook	e-book
+top	ebooks	e-books
+top	eBook	e-book
+top	eBooks	e-books
+top	Ebook	E-Book
+top	Ebooks	E-Books
+top	Esport	E-Sport
+top	Esports	E-Sports
+top	R&B	R & B|R 'n' B
+top	ie	i.e.
+top	eg	e.g.
+top	ppl	people
+top	kiddin	kidding
+top	doin	doing
+top	nothin	nothing
+top	SPOC	SpOC
+top	Thx	Thanks
+top	thx	thanks
+top	ty	thank you|thanks
+top	Sry	Sorry
+top	sry	sorry
+top	im	I'm
+top	spoilt	spoiled
+top	Lil	Little
+top	lil	little
+top	gmail	Gmail
+top	Sucka	Sucker
+top	sucka	sucker
+top	whaddya	what are you|what do you
+top	Whaddya	What are you|What do you
+top	sinc	sync
+top	sweety	sweetie
+top	sweetys	sweeties
+top	sowwy	sorry
+top	Sowwy	Sorry
+top	shouldent	shouldn't
+top	couldent	couldn't
+top	grandmum	grandma|grandmother
+top	grandmom	grandma|grandmother
+top	Grandmum	Grandma|Grandmother
+top	Grandmom	Grandma|Grandmother
+top	enlighting	enlightening
+top	Enlighting	Enlightening
+top	center	centre
+top	ur	your|you are
+top	Ur	Your|You are
+top	ure	your|you are
+top	Ure	Your|You are
+top	mins	minutes|min
+top	geo	geography|geographic
+top	Geo	Geography|Geographic
+top	addon	add-on
+top	addons	add-ons
+top	afterparty	after-party
+top	Afterparty	After-party
+top	wellbeing	well-being
+top	cuz	because
+top	Cuz	Because
+top	coz	because
+top	Coz	Because
+top	pls	please
+top	Pls	Please
+top	plz	please
+top	Plz	Please
+top	addendums	addenda
+top	algas	algae
+top	alumnas	alumnae
+top	alumnuses	alumni
+top	analysises	analyses
+top	appendixs	appendices
+top	axises	axes
+top	bacilluses	bacilli
+top	bacteriums	bacteria
+top	basises	bases
+top	beaus	beaux
+top	bisons	bison
+top	buffalos	buffaloes
+top	calfs	calves
+top	Childs	Children|Child's
+top	childs	children|child's
+top	crisises	crises
+top	criterions	criteria
+top	curriculums	curricula
+top	datums	data
+top	deers	deer
+top	diagnosises	diagnoses
+top	echos	echoes
+top	elfs	elves
+top	ellipsises	ellipses
+top	ir	it
+top	embargos	embargoes
+top	erratums	errata
+top	firemans	firemen
+top	fishs	fishes|fish
+top	genuses	genera
+top	gooses	geese
+top	halfs	halves
+top	heros	heroes
+top	indexs	indices|indexes
+top	lifes	lives
+top	mans	men|man's
+top	mens	men|men's
+top	matrixs	matrices
+top	meanses	means
+top	mediums	media
+top	memorandums	memoranda
+top	mooses	moose
+top	mosquitos	mosquitoes
+top	moskitos	mosquitoes
+top	moskito	mosquito
+top	neurosises	neuroses
+top	nucleuses	nuclei
+top	oasises	oases
+top	ovums	ova
+top	oxs	oxen
+top	oxes	oxen
+top	paralysises	paralyses
+top	potatos	potatoes
+top	radiuses	radii
+top	selfs	selves
+top	serieses	series
+top	sheeps	sheep
+top	shelfs	shelves
+top	scissorses	scissors
+top	specieses	species
+top	stimuluses	stimuli
+top	stratums	strata
+top	tableaus	tableaux
+top	thats	those
+top	thesises	theses
+top	thiefs	thieves
+top	thises	these
+top	tomatos	tomatoes
+top	tooths	teeth
+top	torpedos	torpedoes
+top	vertebras	vertebrae
+top	vetos	vetoes
+top	vitas	vitae
+top	watchs	watches
+top	wifes	wives|wife's
+top	womans	women|woman's
+top	Womans	Women|Woman's
+top	womens	women's
+top	Womens	Women's
+top	deauthorized	unauthorized
+top	tippy-top	tip-top|top most
+top	tippytop	tip-top|top most
+top	imma	I'm going to|I'm a
+top	Imma	I'm going to|I'm a
+top	dontcha	don't you
+top	tobe	to be
+top	Gi	Hi
+top	Ji	Hi
+top	Dontcha	don't you
+top	greatfruit	grapefruit|great fruit
+top	Insta	Instagram
+top	IO	I/O
+top	wierd	weird
+top	Wierd	Weird
+top	HipHop	Hip-Hop
+top	gove	love|give|gave|move
+top	birdseye	bird's-eye
+top	Birdseye	Bird's-eye
+top	al	all|Al
+top	publically	publicly
+top	fo	for
+top	shawty	shorty
+top	Shawty	Shorty
+top	savy	savvy
+top	Savy	Savvy
+top	automization	automatization
+top	automisation	automatisation
+top	Automization	Automatization
+top	Automisation	Automatisation
+top	aswell	as well
+top	Continuesly	Continuously
+top	continuesly	continuously
+top	humain	humane|human
+top	protene	protein
+top	throught	thought|through|throat
+top	specifity	specificity
+top	specicity	specificity
+top	Specifity	Specificity
+top	Specicity	Specificity
+top	specifities	specificities
+top	specicities	specificities
+top	Specifities	Specificities
+top	Specicities	Specificities
+top	Neonazi	Neo-Nazi
+top	Neonazis	Neo-Nazis
+top	neonazi	neo-Nazi
+top	neonazis	neo-Nazis
+top	fiveteen	fifteen
+top	Fiveteen	Fifteen
+top	critism	criticism
+top	Critism	Criticism
+top	Hobbie	Hobby
+top	hobbie	hobby
+top	Hobbys	Hobbies
+top	hobbys	hobbies
+top	Copie	Copy
+top	Copys	Copies
+top	copie	copy
+top	copys	copies
+top	unconform	nonconform
+top	Unconform	Nonconform
+top	rideshare	ride-share
+top	Rideshare	Ride-share
+top	Rideshares	Ride-shares
+top	dropoff	drop-off
+top	Dropoff	Drop-off
+top	reportings	reports|reporting
+top	Reportings	Reports|Reporting
+top	luv	love
+top	luvs	loves
+top	Luv	Love
+top	Luvs	Loves
+top	islam	Islam
+top	andit	and it
+top	wud	what|mud|bud
+top	Wud	What|Mud|Bud
+top	fablet	phablet|tablet
+top	Fablet	Phablet|Tablet
+top	companys	companies|company's|company
+top	Companys	Companies|Company's|Company
+top	unencode	decode
+top	unencodes	decodes
+top	unencoded	decoded
+top	unencoding	decoding
+top	cheq	check
+top	southwest	south-west
+top	southeast	south-east
+top	northwest	north-west
+top	northeast	north-east
+top	Marylin	Marilyn
+top	blest	blessed
+top	yeld	yelled
+top	os	OS|is|so
+top	abel	able
+top	param	parameter
+top	params	parameters
+top	Param	Parameter
+top	Params	Parameters
+top	amature	amateur
+top	amatures	amateurs
+top	egoic	egoistic
+top	tarpit	tar pit
+top	tarpits	tar pits
+top	Tarpit	Tar pit
+top	Tarpits	Tar pits
+top	wheater	weather
+top	Wheater	Weather
+top	defi	defibrillator|DeFi
+top	Defi	Defibrillator|DeFi
+top	topup	top-up
+top	topups	top-ups
+top	nacked	backed|naked
+top	no-profit	non-profit
+top	No-profit	Non-profit
+top	wrose	worse
+top	Wrose	Worse
+top	reak	wreak
+top	Reak	Wreak
+top	reaks	wreaks
+top	Reaks	Wreaks
+top	reaked	wreaked
+top	Reaked	Wreaked
+top	reaking	wreaking
+top	Reaking	Wreaking
+top	hight	height
+top	Hight	Height
+top	fulltime	full-time
+top	Fulltime	Full-time
+top	slimiar	similar
+top	Slimiar	Similar
+never	asshole|assholes|back office|blackie|blackies|bullshit|bullshitted|bullshitter|bullshitters|bullshitting|chickenshit|chickenshits|client side|cocksucker|cocksuckers|code named|code naming|coon|coon ass|coon asses|cunt|double check|faggot|faggots|fine tune|fine tuned|fine tuning|flat screen|fuck|fuckable|fucker|fuckhead|fuckheads|full time|germane|hands free|hard coded|hard coding|horseshit|in car|in flight|in house|java script|kick started|kick starting|kicks tarted|kicks tarting|kraut|krauts|motherfucker|motherfuckers|motherfucking|negro|nigga|niggard|niggardly|niggas|niggaz|nigger|nigger lip|nigger lips|niggers|off topic|part time|screens hare|screens hared|screens hares|screens haring|server side|shit|shitfaced|shithead|shitheads|shitload|shits|shitted|shitting|shitty|skillet|skillets|with holdings|wop|wops|worry some
