@@ -13,7 +13,7 @@ cargo build --release --features corylus-grammar/compile,corylus-grammar/bin
 
 ## Build the data files
 
-The compiled rules and dictionaries are not in git. You also need Python 3, Java 11 or later and about 2 GB of disk.
+The compiled rules and dictionaries are not in git. You also need Python 3.11 or later, Java 11 or later and about 2 GB of disk.
 
 The source is one file, the LanguageTool snapshot `6.9-SNAPSHOT` (2026-12-21 18:47:07 +0100, commit `375f480`):
 

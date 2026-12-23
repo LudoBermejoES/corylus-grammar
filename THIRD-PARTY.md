@@ -3,7 +3,11 @@
 Where the word lists, rules, dictionaries and models of corylus-grammar come from. "The zip" is the LanguageTool
 snapshot that [README.md](README.md) names. The licence of each part of the code is in [NOTICE](NOTICE).
 
-No source in the zip that the build reads is under CC BY-SA.
+No file of the zip that the build reads says that it is under CC BY-SA.
+
+"LGPL" means that no version is stated: the file has no licence note or only says "LGPL", and LanguageTool's `README.md`
+puts everything without its own note under "the LGPL, see file COPYING.txt", which is the text of version 2.1. "LGPL 2.1 or
+later" is written only where the header of the file says so.
 
 ## In the data files (`es.cgd`, `en.cgd`)
 
@@ -11,11 +15,11 @@ No source in the zip that the build reads is under CC BY-SA.
 
 | Source | Used in | Licence | Where the zip says so |
 |---|---|---|---|
-| `rules/es/grammar.xml`, `style.xml`, `replace*.txt`, `confusion_pairs.txt` | es | LGPL 2.1 or later | headers of the XML files; `COPYING.txt` for the lists |
-| `rules/en/grammar.xml`, `style.xml`, `en-US/grammar.xml`, `en-US/style.xml`, `replace*.txt`, `contractions.txt` | en | LGPL 2.1 or later; part of `grammar.xml` comes from After the Deadline, see "Open points" | headers of the XML files and of `contractions.txt`; `COPYING.txt` for the other lists |
-| `resource/es/`: `disambiguation.xml`, `entities.ent`, `added.txt`, `removed.txt`, `multiwords.txt`, `hyphenated_words.txt`, `hunspell/spelling.txt`, `hunspell/ignore.txt` | es | LGPL 2.1 or later | header of `disambiguation.xml`; `COPYING.txt` for the others |
-| `resource/en/`: `disambiguation.xml`, `added.txt`, `removed.txt`, `do-not-synthesize.txt`, `multiwords.txt`, `hunspell/spelling.txt`, `spelling_custom.txt`, `spelling_en-US.txt`, `prohibit.txt` | en | LGPL 2.1 or later | header of `disambiguation.xml`; `COPYING.txt` for the others |
-| `disambiguation-global.xml`, `spelling_global.txt`, `segment.srx`, in `languagetool-core.jar` | es, en | LGPL 2.1 or later | header of `disambiguation-global.xml`; `COPYING.txt` for the others |
+| `rules/es/grammar.xml`, `style.xml`, `replace*.txt`, `confusion_pairs.txt` | es | XML files: LGPL 2.1 or later; lists: LGPL | headers; `README.md` |
+| `rules/en/grammar.xml`, `style.xml`, `en-US/grammar.xml`, `en-US/style.xml`, `replace*.txt`, `contractions.txt` | en | XML files: LGPL 2.1 or later; lists: LGPL; part of `grammar.xml` comes from After the Deadline, see "Open points" | headers; `README.md` |
+| `resource/es/`: `disambiguation.xml`, `entities.ent`, `added.txt`, `removed.txt`, `multiwords.txt`, `hyphenated_words.txt`, `hunspell/spelling.txt`, `hunspell/ignore.txt` | es | `disambiguation.xml`: LGPL 2.1 or later; others: LGPL | header; `README.md` |
+| `resource/en/`: `disambiguation.xml`, `added.txt`, `removed.txt`, `do-not-synthesize.txt`, `multiwords.txt`, `hunspell/spelling.txt`, `spelling_custom.txt`, `spelling_en-US.txt`, `prohibit.txt` | en | LGPL | `README.md` |
+| `disambiguation-global.xml`, `spelling_global.txt`, `segment.srx`, in `languagetool-core.jar` | es, en | `disambiguation-global.xml`: LGPL 2.1 or later; others: LGPL | header; `README.md` |
 | `spanish-pos-dict.jar` 2.5, by Jaume Ortolà: words, tags, inflected forms and frequencies | es | LGPL 2.1 | its `pom.xml` |
 | `english-pos-dict.jar` 0.6: words, tags, inflected forms and frequencies | en; its word list also in es | LGPL 2.1, with the notices below | its `pom.xml`, `resource/en/pos-readme.txt`, `agid-readme.txt`, `12dicts-readme.html` |
 | Word frequencies inside those dictionaries, from Mozilla's [Gaia](https://github.com/mozilla-b2g/gaia/), which took them from Spell On It. Changed: reduced to 26 levels | es, en | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | `README.md`, "Frequency data", which does not name the languages |
@@ -27,13 +31,13 @@ Paths are inside `corylus-grammar/`.
 
 | File | Source | Licence |
 |---|---|---|
-| `src/builtin_data/en/`: `coherency.txt`, `compounds.txt`, `det_a.txt`, `det_an.txt`, `diacritics.txt`, `en-US-GB.txt`, `specific_case.txt`, `wrong_word_in_context.txt`; `replace_us.txt` (`en-US/replace.txt` in the zip) | LanguageTool, identical to the zip | LGPL 2.1 or later; `diacritics.txt` says "Based on After the Deadline", see "Open points" |
-| `src/builtin_data/es/`: `compounds.txt`, `wrong_word_in_context.txt` | LanguageTool, identical to the zip | LGPL 2.1 or later |
-| `src/builtin_data/en/speller_curated.txt` | LanguageTool, taken from the code of `AbstractEnglishSpellerRule` | LGPL 2.1 or later |
-| `configs/en/det_a.txt`, `det_an.txt` | LanguageTool, a version with a few words less than the zip | LGPL 2.1 or later |
-| `src/speller_data/es/ignore.txt`, `prohibit.txt`; `src/speller_data/en/prohibit_custom.txt`, `spelling_custom.txt` | LanguageTool, identical to the zip | LGPL 2.1 or later |
-| `src/speller_data/es/spelling.txt`; `src/speller_data/en/ignore.txt`, `prohibit.txt`, `spelling.txt`, `spelling_en-US.txt` | LanguageTool, another version than the zip; which one is not recorded | LGPL 2.1 or later |
-| `src/speller_data/*/replace_words.txt` | words of LanguageTool's `replace*.txt` and `contractions.txt` | LGPL 2.1 or later |
+| `src/builtin_data/en/`: `coherency.txt`, `compounds.txt`, `det_a.txt`, `det_an.txt`, `diacritics.txt`, `en-US-GB.txt`, `specific_case.txt`, `wrong_word_in_context.txt`; `replace_us.txt` (`en-US/replace.txt` in the zip) | LanguageTool, identical to the zip | LGPL; `diacritics.txt` says "Based on After the Deadline", see "Open points" |
+| `src/builtin_data/es/`: `compounds.txt`, `wrong_word_in_context.txt` | LanguageTool, identical to the zip | LGPL |
+| `src/builtin_data/en/speller_curated.txt` | LanguageTool, from the code of `AbstractEnglishSpellerRule`, by its header | LGPL |
+| `configs/en/det_a.txt`, `det_an.txt` | LanguageTool, a version with a few words less than the zip | LGPL |
+| `src/speller_data/es/ignore.txt`, `prohibit.txt`; `src/speller_data/en/prohibit_custom.txt`, `spelling_custom.txt` | LanguageTool, identical to the zip | LGPL |
+| `src/speller_data/es/spelling.txt`; `src/speller_data/en/ignore.txt`, `prohibit.txt`, `spelling.txt`, `spelling_en-US.txt` | LanguageTool, by their headers and contents, but not identical to the zip; the version is not recorded. 8 entries of `en/ignore.txt` and 23 of `en/spelling.txt` are nowhere in the zip | LGPL |
+| `src/speller_data/*/replace_words.txt` | words of LanguageTool's `replace*.txt` and `contractions.txt` | LGPL |
 
 ## Notices to keep
 
@@ -188,7 +192,7 @@ Each one blocks the public release, not the work on the program.
 |---|---|
 | The header of `rules/en/grammar.xml` says that "portions of rules are converted from After The Deadline grammar checker [...] licensed under GNU GPL", and does not say which rules. They are in `en.cgd`. `diacritics.txt` says "Based on After the Deadline" and is in the program. Decide whether they can be published under the LGPL or must be taken out. | Ludo |
 | The contributions of the nlprule branch `pr-92` are in the imported code. Their author's licence is not recorded, nor is there a list of the lines. | Ludo |
-| The `pom.xml` of both dictionaries says LGPL 2.1 without "or later". Decide whether the data files are offered under 2.1 only. | Ludo |
+| The `pom.xml` of both dictionaries says LGPL 2.1 without "or later", and the word lists state no version. Decide whether the program and the data files can be offered under "2.1 or later" or only under 2.1. | Ludo |
 | LanguageTool's `README.md` names `README_es_ES.txt` and `README.txt` as the sources of its Spanish dictionaries. Neither is in the zip, so their notices are not checked. | Ludo |
 
 ## History
