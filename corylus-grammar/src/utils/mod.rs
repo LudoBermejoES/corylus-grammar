@@ -2,6 +2,7 @@ use lazy_static::lazy_static;
 
 pub(crate) mod strings;
 pub mod bytes;
+pub(crate) mod clock;
 pub mod load;
 pub mod parallelism;
 pub mod regex;

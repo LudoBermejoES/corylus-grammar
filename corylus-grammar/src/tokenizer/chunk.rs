@@ -5,6 +5,7 @@ use std::hash::{Hash, Hasher};
 use std::{cmp::Ordering, collections::BinaryHeap};
 
 use crate::types::{DefaultHashMap, DefaultHasher, IncompleteSentence};
+use crate::utils::clock::Clock;
 
 fn softmax(vec: &mut Vec<f32>) {
     for x in vec.iter_mut() {
@@ -226,6 +227,7 @@ impl Model {
         hash_fn: H,
         valid_fn: V,
         size: usize,
+        clock: &Clock,
     ) -> Vec<Sequence> {
         let mut prev: BinaryHeap<Sequence> = BinaryHeap::new();
         let mut next: BinaryHeap<Sequence> = BinaryHeap::new();
@@ -233,7 +235,7 @@ impl Model {
 
         let mut cache: DefaultHashMap<u64, Vec<f32>> = DefaultHashMap::default();
 
-        for i in 0..tokens.len() {
+        for i in (0..tokens.len()).take_while(|_| !clock.over()) {
             while prev.len() > size {
                 prev.pop();
             }
@@ -373,11 +375,15 @@ impl MaxentTokenizer {
         context
     }
 
-    fn tokenize<'a>(&self, text: &'a str) -> Vec<&'a str> {
+    fn tokenize<'a>(&self, text: &'a str, clock: &Clock) -> Vec<&'a str> {
         let mut tokens = Vec::new();
         let char_indices: Vec<_> = text.char_indices().collect();
 
-        for pre_token in text.split_whitespace() {
+        for (n, pre_token) in text.split_whitespace().enumerate() {
+            if clock.over_at(n) {
+                break;
+            }
+
             let byte_offset = pre_token.as_ptr() as usize - text.as_ptr() as usize;
             let char_start = char_indices
                 .iter()
@@ -396,7 +402,7 @@ impl MaxentTokenizer {
             } else {
                 let mut start = byte_start;
 
-                for i in 1..token_char_indices.len() {
+                for i in (1..token_char_indices.len()).take_while(|i| !clock.over_at(*i)) {
                     let context = Self::context(&token_chars, i);
                     let (_, _, best) = self.model.get_top_n(&self.model.eval(&context), 1)[0];
 
@@ -527,7 +533,7 @@ impl MaxentPosTagger {
         }
     }
 
-    fn tag(&self, tokens: &[&str]) -> Sequence {
+    fn tag(&self, tokens: &[&str], clock: &Clock) -> Sequence {
         self.model
             .beam_search(
                 tokens,
@@ -535,6 +541,7 @@ impl MaxentPosTagger {
                 Self::hash,
                 |a, b, c, d| self.valid(a, b, c, d),
                 3,
+                clock,
             )
             .remove(0)
     }
@@ -666,7 +673,7 @@ impl MaxentChunker {
         ];
     }
 
-    fn chunk(&self, input: &[(&str, &str)]) -> Sequence {
+    fn chunk(&self, input: &[(&str, &str)], clock: &Clock) -> Sequence {
         self.model
             .beam_search(
                 input,
@@ -674,6 +681,7 @@ impl MaxentChunker {
                 Self::hash,
                 |a, b, c, d| self.valid(a, b, c, d),
                 7,
+                clock,
             )
             .remove(0)
     }
@@ -690,7 +698,8 @@ pub struct Chunker {
 
 impl Chunker {
     /// Populates the `.chunks` field of the passed tokens by predicting with the maximum entropy model.
-    pub fn apply(&self, sentence: &mut IncompleteSentence) {
+    /// The chunks are incomplete when `clock` runs out.
+    pub(crate) fn apply(&self, sentence: &mut IncompleteSentence, clock: &Clock) {
         let text = sentence.text().replace('’', "\'");
 
         let mut bi_to_ci: DefaultHashMap<usize, usize> = text
@@ -701,15 +710,16 @@ impl Chunker {
         bi_to_ci.insert(text.len(), text.chars().count());
 
         // the chunker expects tokens tokenized with a maximum entropy tokenizer
-        let internal_tokens = self.token_model.tokenize(&text);
+        let internal_tokens = self.token_model.tokenize(&text, clock);
         // the chunker gets part-of-speech tags as input so we also have to run a maximum entropy POSTagger before the chunker
-        let tags = self.pos_model.tag(&internal_tokens);
+        let tags = self.pos_model.tag(&internal_tokens, clock);
         let chunks = self.chunk_model.chunk(
             &internal_tokens
                 .iter()
                 .cloned()
                 .zip(tags.outcomes().iter().cloned())
                 .collect::<Vec<_>>(),
+            clock,
         );
 
         // compute the char span of each chunk to be able to match it with the input tokens
@@ -732,7 +742,7 @@ impl Chunker {
         let mut chunks = Vec::new();
         let mut number = "singular";
 
-        for i in 0..internal_chunks.len() {
+        for i in (0..internal_chunks.len()).take_while(|i| !clock.over_at(*i)) {
             let chunk = internal_chunks[i].0;
 
             if chunk == "B-NP" {
@@ -790,7 +800,11 @@ impl Chunker {
         }
 
         // chunks with exactly the same char span as the input tokens get assigned to the token to match LT
-        for token in sentence.iter_mut() {
+        for (i, token) in sentence.iter_mut().enumerate() {
+            if clock.over_at(i) {
+                break;
+            }
+
             for (chunk, (_, char_span)) in chunks.iter().zip(internal_chunks.iter()) {
                 if char_span == token.span().char() {
                     *token.chunks_mut() = (*chunk).clone();

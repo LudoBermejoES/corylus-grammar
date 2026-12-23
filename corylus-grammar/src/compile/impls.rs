@@ -608,6 +608,7 @@ impl Rules {
             filter_data,
             builtin_lang: None,
             regex_rules,
+            american: Vec::new(),
         }
     }
 }

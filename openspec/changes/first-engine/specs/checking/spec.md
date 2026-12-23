@@ -41,7 +41,7 @@ Match `start` and `end` SHALL count UTF-16 code units of the text as received, w
 - **THEN** the second match has start p+3 and end p+3+(the length of the first match in UTF-16 units)
 
 ### Requirement: Time limit gives an incomplete answer
-A check SHALL stop before the first rule that starts after `timeLimitMs` has passed, and SHALL answer with the matches found so far and `complete` false with reason `time_limit`. The answer SHALL arrive within `timeLimitMs` plus 250 ms.
+A check SHALL stop when `timeLimitMs` has passed, in whatever stage it is, and SHALL answer with the matches found so far and `complete` false with reason `time_limit`. The answer SHALL arrive within `timeLimitMs` plus 250 ms.
 
 #### Scenario: 30,000 characters without punctuation
 - **WHEN** a 30,000-character text without sentence-ending punctuation is checked with `timeLimitMs` 1000

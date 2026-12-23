@@ -33,7 +33,7 @@ impl TokenEngine {
     ) -> Vec<std::ops::Range<usize>> {
         let mut spans = Vec::new();
         for antipattern in &self.antipatterns {
-            for i in 0..sentence.len() {
+            for i in (0..sentence.len()).take_while(|i| !sentence.clock().over_at(*i)) {
                 if let Some(graph) = antipattern.composition.apply(sentence, i, immunized) {
                     if antipattern
                         .unification
@@ -56,6 +56,7 @@ impl TokenEngine {
     fn matches<'t>(&'t self, sentence: &'t MatchSentence, usage: Usage) -> Vec<MatchGraph<'t>> {
         let all = |immunized: &[bool]| {
             (0..sentence.len())
+                .take_while(|i| !sentence.clock().over_at(*i))
                 .filter_map(|i| self.composition.apply(sentence, i, immunized))
                 .collect::<Vec<_>>()
         };
@@ -80,7 +81,10 @@ impl TokenEngine {
                 });
             }
             Usage::Grammar => {
-                for span in self.antipattern_spans(sentence, &[]) {
+                for (i, span) in self.antipattern_spans(sentence, &[]).into_iter().enumerate() {
+                    if sentence.clock().over_at(i) {
+                        break;
+                    }
                     for (is_immunized, token) in immunized.iter_mut().zip(sentence.iter()) {
                         let token = token.span().char();
                         *is_immunized |= token.start >= span.start && token.end <= span.end;
@@ -90,6 +94,10 @@ impl TokenEngine {
                     matches = all(&immunized);
                 }
             }
+        }
+        // without all its antipatterns a rule gives false matches
+        if sentence.clock().over() {
+            matches.clear();
         }
         matches
     }
@@ -184,7 +192,7 @@ impl Engine {
                 InnerMatches::Text(TextMatches {
                     byte_idx_to_char_idx: bi_to_ci,
                     id_to_idx,
-                    captures: regex.captures_iter(sentence.text()),
+                    captures: regex.captures_iter_until(sentence.text(), sentence.clock().deadline),
                 })
             }
         };

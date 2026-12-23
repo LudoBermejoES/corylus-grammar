@@ -3,13 +3,15 @@
 //! `WrongWordInContextRule`, `AmericanReplaceRule` and `EnglishDiacriticsRule`.
 
 use crate::builtins::uppercase_first_char;
+use crate::rule::filter_data::SpellerDict;
 use crate::rule::filter_java::preserve_case;
+use crate::rules::{Variant, Variants};
 use crate::types::{Sentence, Suggestion, Token};
 use crate::types::Span;
-use crate::utils::regex::Regex;
+use crate::utils::{clock::Clock, regex::Regex};
 use crate::utils::{is_title_case, is_uppercase};
 use once_cell::sync::Lazy;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 /// Ids of these rules. The ones that end in `_` go on with the word they flag.
 pub(crate) fn ids(lang: Option<&str>) -> &'static [&'static str] {
@@ -27,24 +29,118 @@ pub(crate) fn ids(lang: Option<&str>) -> &'static [&'static str] {
 }
 
 /// The matches of all the sentences of a text.
-pub(crate) fn matches(sentences: &[Sentence], lang: Option<&str>) -> Vec<Suggestion> {
+pub(crate) fn matches(
+    sentences: &[Sentence],
+    lang: Option<&str>,
+    variants: Variants,
+    speller: Option<&SpellerDict>,
+    clock: &Clock,
+) -> Vec<Suggestion> {
     let mut out = Vec::new();
+    let mut run = |rule: &dyn Fn() -> Vec<Suggestion>| {
+        if !clock.over() {
+            out.extend(rule());
+        }
+    };
     match lang {
         Some("en") => {
-            out.extend(repeated_beginnings(sentences));
-            out.extend(mixed_variants(sentences));
+            run(&|| repeated_beginnings(sentences));
+            run(&|| mixed_variants(sentences));
             for sentence in sentences {
-                out.extend(wrong_words_in_context(sentence, &EN_CONTEXT));
-                out.extend(replaced_phrases(sentence, &BRITISH));
-                out.extend(replaced_phrases(sentence, &DIACRITICS));
+                run(&|| wrong_words_in_context(sentence, &EN_CONTEXT));
+                if variants.american() {
+                    run(&|| replaced_phrases(sentence, &BRITISH));
+                }
+                if let Variants::One(variant) = variants {
+                    run(&|| other_variant(sentence, variant, speller));
+                }
+                run(&|| replaced_phrases(sentence, &DIACRITICS));
             }
         }
         Some("es") => {
             for sentence in sentences {
-                out.extend(wrong_words_in_context(sentence, &ES_CONTEXT));
+                run(&|| wrong_words_in_context(sentence, &ES_CONTEXT));
             }
         }
         _ => {}
+    }
+    out
+}
+
+/// Whether a rule (`CATEGORY/GROUP/N`) takes for an error what is right in British English.
+/// They come from the en-US files of LanguageTool; the other rules of those files
+/// ("on a whole another", "spell checker.”.") hold in both variants.
+pub(crate) fn is_american(id: &str) -> bool {
+    let mut parts = id.split('/');
+    let category = parts.next().unwrap_or("");
+    matches!(category, "BRITISH_ENGLISH" | "AMERICAN_ENGLISH_STYLE")
+        || matches!(
+            parts.next().unwrap_or(""),
+            "ANY_MORE"
+                | "DATE_FUTURE_VERB_PAST_US"
+                | "FOR_EVER_US"
+                | "HAPPY_CHRISTMAS"
+                | "HOME_COMPOUNDS_EN_US"
+                | "MISSING_PERIOD_AFTER_ABBREVIATION"
+                | "PER_CENT"
+                | "QUOTATION_MARKS_COMMA"
+                | "STREET_LIGHTS_COMPOUND"
+                | "US_ONE_ENTITY"
+        )
+}
+
+// ---------------------------------------------------------------------------
+// EN_US_VARIANT, EN_GB_VARIANT
+// ---------------------------------------------------------------------------
+
+/// Spelling of the other variant, in lowercase -> spelling of this one.
+struct VariantWords {
+    british: HashMap<String, &'static str>,
+    american: HashMap<String, &'static str>,
+}
+
+static VARIANT_WORDS: Lazy<VariantWords> = Lazy::new(|| {
+    let only_american: HashSet<_> =
+        data_lines(include_str!("builtin_data/en/en-US-only.txt")).collect();
+    let mut words = VariantWords { british: HashMap::new(), american: HashMap::new() };
+    for line in data_lines(include_str!("builtin_data/en/en-US-GB.txt")) {
+        if let Some((american, british)) = line.trim().split_once(';') {
+            words.british.insert(british.to_lowercase(), american);
+            if only_american.contains(american) {
+                words.american.insert(american.to_lowercase(), british);
+            }
+        }
+    }
+    words
+});
+
+/// The words written as in the other variant. LanguageTool finds them with its speller.
+fn other_variant(
+    sentence: &Sentence,
+    variant: Variant,
+    speller: Option<&SpellerDict>,
+) -> Vec<Suggestion> {
+    let (id, words, other) = match variant {
+        Variant::American => ("EN_US_VARIANT", &VARIANT_WORDS.british, "British"),
+        Variant::British => ("EN_GB_VARIANT", &VARIANT_WORDS.american, "American"),
+    };
+    let mut out = Vec::new();
+    for token in sentence.iter() {
+        let word = token.word().as_str();
+        let right = match words.get(&word.to_lowercase()) {
+            Some(right) => *right,
+            None => continue,
+        };
+        // the dictionary is American: "vice" is right in both variants
+        if variant == Variant::American && speller.map_or(false, |s| s.is_correct(word)) {
+            continue;
+        }
+        out.push(Suggestion::new(
+            id.to_string(),
+            format!("‘{}’ is {} English.", word, other),
+            token.span().clone(),
+            vec![preserve_case(right, word)],
+        ));
     }
     out
 }

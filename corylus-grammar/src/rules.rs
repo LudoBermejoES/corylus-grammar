@@ -1,6 +1,7 @@
 //! Sets of grammatical error correction rules.
 
 use crate::types::*;
+use crate::utils::clock::{Clock, ENDLESS};
 use crate::utils::parallelism::MaybeParallelRefIterator;
 use crate::{rule::id::Selector, rule::MatchSentence, rule::Rule, tokenizer::Tokenizer, Error};
 use serde::{Deserialize, Serialize};
@@ -8,6 +9,7 @@ use std::{
     io::{Read, Write},
     iter::FromIterator,
     path::Path,
+    time::Instant,
 };
 
 /// Language-dependent options for a rule set.
@@ -33,6 +35,54 @@ impl Default for RulesLangOptions {
     }
 }
 
+/// An English spelling convention.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[allow(missing_docs)]
+pub enum Variant {
+    American,
+    British,
+}
+
+/// The matches of [Rules::check].
+pub struct Checked {
+    /// In the order of the sentences.
+    pub suggestions: Vec<Suggestion>,
+    /// Whether every rule ran before the time limit.
+    pub complete: bool,
+}
+
+/// Which rules on the variants of English run.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) enum Variants {
+    /// The ones LanguageTool runs for en-US, without the spelling variants, which are part of
+    /// its speller.
+    LanguageTool,
+    /// None: both are right.
+    Both,
+    One(Variant),
+}
+
+impl Variants {
+    /// Whether the rules that expect American English run.
+    pub(crate) fn american(self) -> bool {
+        matches!(self, Variants::LanguageTool | Variants::One(Variant::American))
+    }
+}
+
+/// How one check runs.
+#[derive(Clone, Copy)]
+struct Run<'a> {
+    /// Runs a single rule id, enabled or not, and keeps overlapping matches.
+    only: Option<&'a str>,
+    variants: Variants,
+    clock: &'a Clock,
+}
+
+impl Run<'_> {
+    const DEFAULT: Run<'static> =
+        Run { only: None, variants: Variants::LanguageTool, clock: &ENDLESS };
+}
+
 /// A set of grammatical error correction rules.
 #[derive(Serialize, Deserialize, Default)]
 pub struct Rules {
@@ -51,6 +101,10 @@ pub struct Rules {
     /// sentence like the pattern rules.
     #[serde(default)]
     pub(crate) regex_rules: Vec<crate::rule::regex_rule::RegexRuleDef>,
+    /// Parallel to `rules`: whether the rule expects American English. Filled by
+    /// [Rules::set_lang].
+    #[serde(skip)]
+    pub(crate) american: Vec<bool>,
 }
 
 /// Port of LT's `SameRuleGroupFilter`, which runs before the overlap filter: of the
@@ -216,6 +270,11 @@ impl Rules {
     /// `<lang>_speller_meta.txt`; without it the speller gives other suggestions.
     pub fn set_lang(&mut self, lang: &str, speller_options: &str) {
         self.builtin_lang = Some(lang.to_string());
+        self.american = self
+            .rules
+            .iter()
+            .map(|rule| lang == "en" && crate::text_rules::is_american(&rule.id().to_string()))
+            .collect();
         let speller = match self.filter_data.speller.as_mut() {
             Some(speller) => speller,
             None => return,
@@ -367,58 +426,31 @@ impl Rules {
         &self,
         sentence: &Sentence,
         ctx: &crate::builtins::TextRuleContext,
+        clock: &Clock,
     ) -> Vec<Suggestion> {
-        // the casing rule before the speller: at equal spans the later match
-        // wins in clean_overlapping, so the speller replaces the casing rule —
-        // LT keeps MORFOLOGIK and drops UPPERCASE_SENTENCE_START when both
-        // flag the same sentence-start word (probed: 'asi dijo' → LT fires
-        // only MORFOLOGIK_RULE_ES)
-        let mut out = crate::builtins::uppercase_sentence_start(sentence, ctx);
-        out.extend(crate::builtins::morfologik_spelling(
-            sentence,
-            self.builtin_lang.as_deref(),
-            self.filter_data.speller.as_ref(),
-            ctx.tagger.as_deref(),
-            self.synth.as_deref(),
-        ));
+        let lang = self.builtin_lang.as_deref();
+        let mut out = Vec::new();
+        let mut run = |rule: &dyn Fn() -> Vec<Suggestion>| {
+            if !clock.over() {
+                out.extend(rule());
+            }
+        };
+        run(&|| crate::builtins::uppercase_sentence_start(sentence, ctx));
         // text-level families ported from LT 6.5 (task-4)
-        out.extend(crate::builtins::double_punctuation(
-            sentence,
-            self.builtin_lang.as_deref(),
-        ));
-        out.extend(crate::builtins::multiple_whitespace(
-            sentence,
-            self.builtin_lang.as_deref(),
-        ));
-        out.extend(crate::builtins::comma_parenthesis_whitespace(
-            sentence,
-            self.builtin_lang.as_deref(),
-        ));
-        match &ctx.unpaired {
-            Some(found) => out.extend(found.iter().cloned()),
-            None => out.extend(crate::builtins::unpaired_brackets(
-                sentence,
-                self.builtin_lang.as_deref(),
-            )),
-        }
-        out.extend(crate::builtins::a_vs_an(
-            sentence,
-            self.builtin_lang.as_deref(),
-        ));
-        out.extend(crate::builtins::es_question_mark(
-            sentence,
-            self.builtin_lang.as_deref(),
-        ));
-        out.extend(crate::builtins::compounds(
-            sentence,
-            self.builtin_lang.as_deref(),
-            self.filter_data.speller.as_ref(),
-            ctx.tagger.as_deref(),
-        ));
-        out.extend(crate::builtins::specific_case(
-            sentence,
-            self.builtin_lang.as_deref(),
-        ));
+        run(&|| crate::builtins::double_punctuation(sentence, lang));
+        run(&|| crate::builtins::multiple_whitespace(sentence, lang));
+        run(&|| crate::builtins::comma_parenthesis_whitespace(sentence, lang));
+        run(&|| match &ctx.unpaired {
+            Some(found) => found.clone(),
+            None => crate::builtins::unpaired_brackets(sentence, lang),
+        });
+        run(&|| crate::builtins::a_vs_an(sentence, lang));
+        run(&|| crate::builtins::es_question_mark(sentence, lang));
+        run(&|| {
+            let speller = self.filter_data.speller.as_ref();
+            crate::builtins::compounds(sentence, lang, speller, ctx.tagger.as_deref())
+        });
+        run(&|| crate::builtins::specific_case(sentence, lang));
         let tokens: Vec<_> = sentence.iter().collect();
         // SimpleReplaceRule phrase tables: case-sensitive multiword lookup;
         // ids are the table prefix (optionally with a sub-rule suffix
@@ -438,6 +470,9 @@ impl Rules {
         };
         if let Some(tables) = self.filter_data.simple_replace.as_ref() {
             for table in tables {
+                if clock.over() {
+                    break;
+                }
                 for (i, token) in tokens.iter().enumerate() {
                     let candidates = match table.by_first_word.get(token.word().as_str()) {
                         Some(c) => c,
@@ -501,11 +536,10 @@ impl Rules {
                 }
             }
         }
-        out.extend(crate::builtins::word_repeat(
-            sentence,
-            self.builtin_lang.as_deref(),
-        ));
-        if let Some(lang) = self.builtin_lang.as_deref() {
+        if !clock.over() {
+            out.extend(crate::builtins::word_repeat(sentence, lang));
+        }
+        if let Some(lang) = lang {
             let start = sentence.span().byte().start;
             for suggestion in &mut out {
                 let span = suggestion.span().byte();
@@ -534,18 +568,17 @@ impl Rules {
         sentence: &Sentence,
         ctx: &crate::builtins::TextRuleContext,
     ) -> Vec<Suggestion> {
-        self.apply_selected(sentence, ctx, None)
+        self.apply_selected(sentence, ctx, Run::DEFAULT)
     }
 
-    /// `only` runs a single rule id, enabled or not, and keeps overlapping matches.
     fn apply_selected(
         &self,
         sentence: &Sentence,
         ctx: &crate::builtins::TextRuleContext,
-        only: Option<&str>,
+        run: Run,
     ) -> Vec<Suggestion> {
         let plain_sentence = sentence;
-        let sentence = MatchSentence::new(sentence);
+        let sentence = MatchSentence::with_clock(sentence, run.clock);
 
         let mut output: Vec<(usize, Suggestion)> = self
             .rules
@@ -553,10 +586,12 @@ impl Rules {
             .enumerate()
             // these need the whole text: `repeated_matches`
             .filter(|(_, rule)| rule.repetition.is_none())
-            .filter(|(_, rule)| match only {
+            .filter(|(i, rule)| match run.only {
                 Some(id) => rule.id().to_string() == id,
-                None => rule.enabled(),
+                None => rule.enabled() && self.fits(*i, run.variants),
             })
+            // a rule that would start after the time limit does not
+            .filter(|_| !run.clock.over())
             .map(|(i, rule)| {
                 let mut output = Vec::new();
 
@@ -586,7 +621,7 @@ impl Rules {
             });
         }
 
-        for (i, suggestion) in self.builtin_suggestions(plain_sentence, ctx)
+        for (i, suggestion) in self.builtin_suggestions(plain_sentence, ctx, run.clock)
             .into_iter()
             .chain(ctx.text_level.iter().cloned())
             .enumerate()
@@ -601,8 +636,9 @@ impl Rules {
         for (i, suggestion) in self
             .regex_rules
             .iter()
-            .filter(|rule| only.map_or(rule.enabled, |id| rule.source == id))
-            .flat_map(|rule| rule.apply(plain_sentence.text()))
+            .filter(|rule| run.only.map_or(rule.enabled, |id| rule.source == id))
+            .filter(|_| !run.clock.over())
+            .flat_map(|rule| rule.apply(plain_sentence.text(), run.clock.deadline))
             // these count from the start of the sentence, all others from that of the text
             .map(|sugg| sugg.rshift(plain_sentence.span().start()))
             .enumerate()
@@ -659,7 +695,7 @@ impl Rules {
             })
             .collect();
 
-        match only {
+        match run.only {
             // built-ins have no switch: drop the ones that were not asked for
             // some built-in matches carry the phrase after the rule id
             Some(id) => suggestions
@@ -680,26 +716,52 @@ impl Rules {
 
     /// Compute the suggestions for a text by checking all rules.
     pub fn suggest(&self, text: &str, tokenizer: &Tokenizer) -> Vec<Suggestion> {
-        self.suggest_selected(text, tokenizer, None)
+        self.suggest_selected(text, tokenizer, Run::DEFAULT)
+    }
+
+    /// Like [Rules::suggest], with the time and the variant of English of one check.
+    /// Without `variant`, American and British spellings are both right. No work starts
+    /// after `deadline`: the matches found until then are returned.
+    pub fn check(
+        &self,
+        text: &str,
+        tokenizer: &Tokenizer,
+        variant: Option<Variant>,
+        deadline: Option<Instant>,
+    ) -> Checked {
+        let clock = Clock { deadline };
+        let variants = variant.map_or(Variants::Both, Variants::One);
+        let suggestions =
+            self.suggest_selected(text, tokenizer, Run { only: None, variants, clock: &clock });
+        Checked { suggestions, complete: !clock.over() }
+    }
+
+    /// Whether the rule at `index` runs in this variant of English.
+    fn fits(&self, index: usize, variants: Variants) -> bool {
+        variants.american() || !self.american.get(index).copied().unwrap_or(false)
     }
 
     /// The matches of one rule (`CATEGORY/GROUP/N` or a built-in id), even if it is
     /// off by default or another rule would win the overlap.
     pub fn suggest_only(&self, text: &str, tokenizer: &Tokenizer, id: &str) -> Vec<Suggestion> {
-        self.suggest_selected(text, tokenizer, Some(id))
+        self.suggest_selected(text, tokenizer, Run { only: Some(id), ..Run::DEFAULT })
     }
 
     /// Port of LT's `RepeatedPatternRule`: the matches of the rules with `min_prev_matches`
     /// that have enough earlier matches of their group close by.
-    fn repeated_matches(&self, sentences: &[Sentence], only: Option<&str>) -> Vec<Suggestion> {
+    fn repeated_matches(&self, sentences: &[Sentence], run: Run) -> Vec<Suggestion> {
         // "CATEGORY/GROUP/N" -> "CATEGORY/GROUP"
         let group = |id: &str| id.rsplitn(2, '/').last().unwrap_or(id).to_string();
         let mut groups: std::collections::BTreeMap<String, Vec<(&Rule, (usize, usize))>> =
             Default::default();
-        for rule in &self.rules {
+        for (i, rule) in self.rules.iter().enumerate() {
             if let Some(limits) = rule.repetition {
                 let id = group(&rule.id().to_string());
-                if only.map_or(rule.enabled(), |only| group(only) == id) {
+                let runs = match run.only {
+                    Some(only) => group(only) == id,
+                    None => rule.enabled() && self.fits(i, run.variants),
+                };
+                if runs {
                     groups.entry(id).or_default().push((rule, limits));
                 }
             }
@@ -714,11 +776,14 @@ impl Rules {
         let mut tokens_before = 0;
         for sentence in sentences {
             let starts: Vec<usize> = sentence.iter().map(|t| t.span().byte().start).collect();
-            let matched = MatchSentence::new(sentence);
+            let matched = MatchSentence::with_clock(sentence, run.clock);
             for (rules, seen) in groups.values().zip(&mut seen) {
                 let mut found: Vec<Suggestion> = Vec::new();
                 let mut limits_of = std::collections::HashMap::new();
                 for (rule, limits) in rules {
+                    if run.clock.over() {
+                        return out;
+                    }
                     limits_of.insert(rule.id().to_string(), *limits);
                     found.extend(rule.apply_with_synth(
                         &matched,
@@ -745,7 +810,7 @@ impl Rules {
         &self,
         text: &str,
         tokenizer: &Tokenizer,
-        only: Option<&str>,
+        run: Run,
     ) -> Vec<Suggestion> {
         if text.is_empty() {
             return Vec::new();
@@ -776,7 +841,11 @@ impl Rules {
         // get suggestions sentence by sentence, carrying the text-level state
         // LT's text-level built-in rules see (previous sentence's last token,
         // numbered-list detection)
-        let sentences: Vec<_> = tokenizer.pipe(text).collect();
+        let sentences: Vec<_> = tokenizer.pipe_until(text, run.clock).collect();
+        // the rules on the whole text need all of it
+        if run.clock.over() {
+            return suggestions;
+        }
         let mut prev_last_token: Option<String> = None;
         let mut prev_numbered_list = false;
 
@@ -788,10 +857,13 @@ impl Rules {
         };
 
         let mut text_level =
-            crate::text_rules::matches(&sentences, self.builtin_lang.as_deref());
-        text_level.extend(self.repeated_matches(&sentences, only));
+            crate::text_rules::matches(&sentences, self.builtin_lang.as_deref(), run.variants, self.filter_data.speller.as_ref(), run.clock);
+        text_level.extend(self.repeated_matches(&sentences, run));
 
         for (i, sentence) in sentences.iter().enumerate() {
+            if run.clock.over() {
+                break;
+            }
             // where this sentence's matches start: up to the next one, the first from 0
             let from = if i == 0 { 0 } else { sentence.span().byte().start };
             let to = sentences
@@ -810,7 +882,7 @@ impl Rules {
                 text_level: in_sentence(&text_level),
             };
 
-            let mut sentence_suggestions = self.apply_selected(sentence, &ctx, only);
+            let mut sentence_suggestions = self.apply_selected(sentence, &ctx, run);
 
             if !suppress_specs.is_empty() {
                 sentence_suggestions.retain(|suggestion| {
@@ -840,8 +912,9 @@ impl Rules {
                             replacement,
                             &sentence_text[to..]
                         );
-                        if let Some(new_first) = tokenizer.pipe(&new_sentence).next() {
-                            for other in self.apply_with_context(&new_first, &ctx) {
+                        let new_first = tokenizer.pipe_until(&new_sentence, run.clock).next();
+                        if let Some(new_first) = new_first {
+                            for other in self.apply_selected(&new_first, &ctx, Run { only: None, ..run }) {
                                 if !rule_ids
                                     .iter()
                                     .any(|id| {
@@ -871,7 +944,8 @@ impl Rules {
         }
 
         if self.builtin_lang.as_deref() == Some("en")
-            && only.map_or(true, |id| id == "SENTENCE_WHITESPACE")
+            && run.only.map_or(true, |id| id == "SENTENCE_WHITESPACE")
+            && !run.clock.over()
         {
             suggestions.extend(crate::builtins::sentence_whitespace(&sentences));
         }
@@ -960,6 +1034,7 @@ where
             filter_data: Default::default(),
             builtin_lang: None,
             regex_rules: Vec::new(),
+            american: Vec::new(),
         }
     }
 }

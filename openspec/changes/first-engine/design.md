@@ -31,15 +31,24 @@ it again. Reason: a wrong pairing fails loudly with a code, not as an answer che
 **4. One answer per request; one request at a time from the client.** The engine answers in order;
 the client waits for each answer. Reason: no ids to match out of order, and a kill loses one request only.
 
-**5. Time limit between rules.** The engine checks the clock before each rule and stops when
-`timeLimitMs` has passed; it answers with the matches found and `complete: false`. Reason: a single
-`Rules::suggest` call cannot be stopped, but its work is a set of rules. The worst single rule is
-measured in task E5; if a rule can exceed 250 ms, the check moves inside the matcher. Alternative
-rejected: kill only, which loses the matches already found.
+**5. Time limit inside every stage.** The engine asks the clock while it splits, tags, chunks and
+disambiguates the text, before each rule, and at every 64th token inside a rule. It answers with the
+matches found and `complete: false`. Reason: on 30,000 characters without punctuation the
+disambiguation alone takes up to 3 s, and on repeated signs a single rule or the splitting takes
+longer still. A text whose sentences are not all read by the limit gets no matches, because the rules
+on the whole text need them all. A rule that is cut gives no matches: without its antipatterns they
+could be false. Alternative rejected: kill only, which loses the matches already found.
 
-**6. Spelling and variant rules.** Spelling rules are removed at build time. Variant rules (for
-example `EN_US_SIMPLE_REPLACE`, and rules that flag British spellings as wrong) are present but off;
-a request with `variant` switches them on for that request only. Reason: the decision of the owner
+**6. Spelling and variant rules.** The engine has no spelling rules. A request with `variant` runs two
+sets of rules for that request only:
+
+- `en-US`: the rules that LanguageTool runs for American English only (`text_rules::is_american`).
+- `en-US` and `en-GB`: `EN_US_VARIANT` and `EN_GB_VARIANT`, which flag a word of the other variant.
+  They read LanguageTool's list `en-US-GB.txt`. A word that both variants accept, such as
+  "organize", is not flagged with `en-GB`: `en-US-only.txt` lists the American forms that
+  LanguageTool's British dictionary lacks.
+
+LanguageTool's own rules for British English are not in the data. Reason: the decision of the owner
 (both variants accepted unless one is asked for) and the study's false alerts (7 on 583 words of
 correct English, 14 on 116 British words, most from spelling and variant rules).
 

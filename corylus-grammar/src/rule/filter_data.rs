@@ -59,21 +59,6 @@ impl SpellerDict {
         }
     }
 
-    /// es, en: LT's `MorfologikMultiSpeller.getSuggestions`.
-    pub fn suggestions(&self, word: &str, max_distance: usize) -> Vec<String> {
-        super::morfologik::suggestions(&self.cased_fst(), &self.options(), word, max_distance)
-    }
-
-    /// es, en: the frequency rank (0..=25) of the word, or of its lowercase form.
-    pub fn frequency(&self, word: &str) -> usize {
-        let fst = self.cased_fst();
-        let rank = |w: &str| fst.get(w).map_or(0, |out| (out.value() as usize).saturating_sub(1));
-        match rank(word) {
-            0 => rank(&word.to_lowercase()),
-            found => found,
-        }
-    }
-
     fn map(&self) -> fst::Map<&[u8]> {
         fst::Map::new(&self.map_bytes[..]).expect("speller FST must be valid")
     }

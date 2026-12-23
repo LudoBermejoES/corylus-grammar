@@ -378,8 +378,13 @@ mod regex_impl_onig {
         ) -> Option<Captures<'t>> {
             let mut region = onig::Region::new();
             let mut start = from;
-            // how many bytes of starts to try in one search
-            let mut window = text.len();
+            // how many bytes of starts to try in one search. A scan without steps back has no
+            // limit, so the time is asked after some 8 million characters at most.
+            let max_window = match deadline {
+                Some(_) => (8_000_000 / (text.len() + 1)).max(16),
+                None => text.len(),
+            };
+            let mut window = max_window;
             loop {
                 if deadline.map_or(false, |deadline| Instant::now() >= deadline) {
                     return None;
@@ -407,7 +412,7 @@ mod regex_impl_onig {
                     Err(_) if first_char == 0 => return None,
                     _ => {
                         start = end;
-                        window = window.saturating_mul(2);
+                        window = window.saturating_mul(2).min(max_window);
                     }
                 }
             }

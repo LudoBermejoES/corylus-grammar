@@ -1,7 +1,7 @@
 //! Sentence segmentation from SRX rules. Adapted from the `srx` crate 0.1.4 (MIT OR Apache-2.0),
 //! which compiles with the `regex` crate and silently drops the rules that need lookarounds.
 
-use crate::utils::regex::Regex;
+use crate::utils::{clock::Clock, regex::Regex};
 use serde::{Deserialize, Serialize};
 use std::ops::Range;
 
@@ -20,11 +20,15 @@ pub(crate) struct Rules {
 }
 
 impl Rules {
-    pub(crate) fn split_ranges(&self, text: &str) -> Vec<Range<usize>> {
+    /// Incomplete when `clock` runs out.
+    pub(crate) fn split_ranges(&self, text: &str, clock: &Clock) -> Vec<Range<usize>> {
         let mut breaks: Vec<Option<bool>> = vec![None; text.len()];
 
         for rule in &self.rules {
-            for captures in rule.regex.captures_iter(text) {
+            if clock.over() {
+                break;
+            }
+            for captures in rule.regex.captures_iter_until(text, clock.deadline) {
                 if let Some(cut) = captures.get(rule.group) {
                     if let Some(decision @ None) = breaks.get_mut(cut.start()) {
                         *decision = Some(rule.do_break);
@@ -188,7 +192,7 @@ mod from_xml {
             let rules = Rules::from_xml(xml, "en_US").unwrap();
             let text = "Go on. See vs. them.";
             let sentences: Vec<_> = rules
-                .split_ranges(text)
+                .split_ranges(text, &crate::utils::clock::ENDLESS)
                 .into_iter()
                 .map(|range| &text[range])
                 .collect();

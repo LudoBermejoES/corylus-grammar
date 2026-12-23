@@ -3,7 +3,11 @@ use std::{iter, sync::Arc};
 use crate::{
     tokenizer::tag::Tagger,
     types::*,
-    utils::{load, regex::Regex},
+    utils::{
+        clock::{Clock, ENDLESS},
+        load,
+        regex::Regex,
+    },
 };
 use enum_dispatch::enum_dispatch;
 use lazy_static::lazy_static;
@@ -535,18 +539,29 @@ impl GraphId {
     }
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 pub struct MatchSentence<'t> {
     sentence: &'t Sentence<'t>,
+    clock: &'t Clock,
     sent_start: Token<'t>,
 }
 
 impl<'t> MatchSentence<'t> {
     pub fn new(sentence: &'t Sentence<'t>) -> Self {
+        Self::with_clock(sentence, &ENDLESS)
+    }
+
+    /// A rule that is still matching when `clock` runs out gives no more matches.
+    pub(crate) fn with_clock(sentence: &'t Sentence<'t>, clock: &'t Clock) -> Self {
         MatchSentence {
             sentence,
+            clock,
             sent_start: Token::sent_start().clone().rshift(sentence.span().start()),
         }
+    }
+
+    pub(crate) fn clock(&self) -> &'t Clock {
+        self.clock
     }
 
     pub fn sentence(&self) -> &'t Sentence<'t> {
