@@ -9,14 +9,14 @@ the distributed set must carry their terms. Legal points marked [Abogado] are fo
 ## ADDED Requirements
 
 ### Requirement: Licence files in the repository
-The repository SHALL contain `LICENSE` (the LGPL 2.1 text), `LICENSE-MIT` and `LICENSE-APACHE` (for the original nlprule parts), `NOTICE` (the Apache-2.0 attribution of the OpenNLP models) and `THIRD-PARTY.md` (each data source with its licence). Derived source files SHALL keep their licence headers.
+The repository SHALL contain `LICENSE` (the LGPL 2.1 text), `LICENSE-MIT` and `LICENSE-APACHE` (for the original nlprule parts), `NOTICE` (which part of the code has which licence, with the Apache-2.0 attribution of the OpenNLP models) and `THIRD-PARTY.md` (each data source with its licence and the notices it asks to keep). Derived source files SHALL keep their licence headers.
 
 #### Scenario: Files present
 - **WHEN** the release package script runs
 - **THEN** it fails if any of the five files is missing
 
 ### Requirement: Licence field
-`corylus-grammar-ruler/Cargo.toml` SHALL state `LGPL-2.1-or-later` as the licence of the crate, and the MIT and Apache notices SHALL stay in the files they cover.
+`corylus-grammar/Cargo.toml` SHALL state `LGPL-2.1-or-later` as the licence of the crate, and the MIT and Apache notices SHALL stay in the files they cover.
 
 #### Scenario: Cargo metadata
 - **WHEN** `cargo metadata` runs
@@ -37,7 +37,7 @@ Published files SHALL NOT be encrypted, bound to a device or licence key, or res
 - **THEN** no file or notice imposes a restriction beyond the licences named in THIRD-PARTY.md
 
 ### Requirement: Excluded sources
-The build SHALL NOT use CC BY-SA word lists such as wordfreq. The `PROPIA_` rules SHALL NOT be in this repository until the owner decides and a separate change adds them as a separate file.
+The build SHALL NOT use CC BY-SA word lists. The `PROPIA_` rules SHALL NOT be in this repository until the owner decides and a separate change adds them as a separate file.
 
 #### Scenario: Word list
 - **WHEN** THIRD-PARTY.md is checked against the build inputs

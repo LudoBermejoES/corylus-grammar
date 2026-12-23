@@ -539,7 +539,7 @@ fn spelling_config(lang: &str) -> Option<SpellingRuleConfig> {
         "es" => SpellingRuleConfig {
             id: "MORFOLOGIK_RULE_ES",
             latin_script: true,
-            ignore: spelling_lists!("es", "ignore.txt", "spelling.txt", "replace_words.txt", "corpus_extra.txt"),
+            ignore: spelling_lists!("es", "ignore.txt", "spelling.txt", "replace_words.txt"),
             prohibit: spelling_lists!("es", "prohibit.txt"),
         },
         "en" => SpellingRuleConfig {
@@ -549,7 +549,6 @@ fn spelling_config(lang: &str) -> Option<SpellingRuleConfig> {
                 "en",
                 "ignore.txt",
                 "spelling.txt",
-                "corpus_extra.txt",
                 "spelling_custom.txt",
                 "spelling_en-US.txt",
                 "replace_words.txt"
