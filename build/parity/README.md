@@ -1,14 +1,21 @@
 # Rule-by-rule comparison with LanguageTool (es, en)
 
-The reference is the daily snapshot `6.9-SNAPSHOT` of 2026-12-21. LanguageTool keeps only the last days of snapshots, so keep the zip.
+The reference is the daily snapshot `6.9-SNAPSHOT` of 2026-12-21. LanguageTool keeps only the last days of snapshots, so keep the zip (see the root README.md).
 
 Needs Java and about 2 GB of disk. Run from the repository root.
 
 ```bash
-mkdir -p target/parity
+mkdir -p target/parity target/snapref/dist storage
+unzip -q data/lt/LanguageTool-20261221-snapshot.zip -d target/snapref/dist
 LT="$PWD/target/snapref/dist/LanguageTool-6.9-SNAPSHOT"
 
-# 1. binaries: the steps of the root README.md, with RUST_LOG=info and compile's stderr in target/parity/compile-<lang>.log
+# 1. rules and dictionaries, step by step instead of with build_data.py, to keep the compiler's log
+cargo build --release --features corylus-grammar/compile,corylus-grammar/bin
+target/venv/bin/python build/make_build_dirs.py --lt_dir "$LT" --out_root data/lt69
+for l in en es; do
+  RUST_LOG=info target/release/compile --build-dir data/lt69/$l --tokenizer-out storage/${l}_tokenizer.bin \
+    --rules-out storage/${l}_rules.bin 2> target/parity/compile-$l.log
+done
 
 # 2. rule lists (the LanguageTool code is es / en-US, corylus-grammar's is es / en)
 CP="$LT/languagetool-server.jar:$LT/libs/*:$LT"

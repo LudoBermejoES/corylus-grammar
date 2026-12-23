@@ -8,7 +8,7 @@
 
 use serde::{Deserialize, Serialize};
 use crate::utils::{bytes::Bytes, strings::StringList};
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 
 /// A speller vocabulary: an FST over lowercased word forms mapping to the
 /// index of one original-cased form. Approximates LT's `MorfologikSpeller`, except for
@@ -493,9 +493,9 @@ pub fn levenshtein(a: &str, b: &str) -> usize {
 #[derive(Serialize, Deserialize, Default)]
 pub struct MultitokenSuggester {
     /// first char of the normalized key -> (normalized key -> original lines)
-    pub by_char: HashMap<char, HashMap<String, Vec<String>>>,
+    pub by_char: BTreeMap<char, BTreeMap<String, Vec<String>>>,
     /// normalized key without spaces -> original lines
-    pub no_spaces: HashMap<String, Vec<String>>,
+    pub no_spaces: BTreeMap<String, Vec<String>>,
 }
 
 impl MultitokenSuggester {
@@ -551,7 +551,7 @@ pub struct FilterData {
     pub speller: Option<SpellerDict>,
     pub multitoken: Option<MultitokenSuggester>,
     /// `wrong-form` (lowercased) -> `[(correct form, postag)]`
-    pub confusion_pairs: Option<HashMap<String, Vec<(String, String)>>>,
+    pub confusion_pairs: Option<BTreeMap<String, Vec<(String, String)>>>,
     /// Whether the MultitokenSpellerFilter should additionally check the
     /// plain speller (LT does this for en).
     #[serde(default)]
@@ -574,7 +574,7 @@ pub struct SimpleReplaceTable {
     #[serde(default = "default_true")]
     pub sub_ids: bool,
     /// first word of the wrong phrase -> [(wrong phrase, correct phrases)]
-    pub by_first_word: HashMap<String, Vec<(String, Vec<String>)>>,
+    pub by_first_word: BTreeMap<String, Vec<(String, Vec<String>)>>,
 }
 
 #[cfg(test)]

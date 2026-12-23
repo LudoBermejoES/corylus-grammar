@@ -20,6 +20,7 @@ import json
 import shutil
 import os
 import re
+import sys
 import logging
 
 import lxml.etree as ET
@@ -37,8 +38,7 @@ DICT_SOURCES = {
 def sh(cmd, **kwargs):
     result = run(cmd, capture_output=True, text=True, **kwargs)
     if result.returncode != 0:
-        logging.error("Command failed: %s\n%s", cmd, result.stderr[:2000])
-    return result
+        raise RuntimeError(f"Command failed: {cmd}\n{result.stderr[:2000]}")
 
 
 def canonicalize(src: Path, dest: Path):
@@ -53,7 +53,7 @@ def canonicalize(src: Path, dest: Path):
 
 
 def dump_dictionary(java, classpath, dict_path, info_path, out_path):
-    result = sh(
+    sh(
         [
             java,
             "-cp",
@@ -67,10 +67,6 @@ def dump_dictionary(java, classpath, dict_path, info_path, out_path):
             str(out_path),
         ]
     )
-    if result.returncode != 0:
-        logging.error("DictionaryExporter failed for %s", dict_path)
-        return False
-
     # dumped dictionaries are sometimes not in utf-8; re-encode defensively
     try:
         content = out_path.read_bytes().decode("utf-8")
@@ -80,8 +76,7 @@ def dump_dictionary(java, classpath, dict_path, info_path, out_path):
         detection = chardet.detect(out_path.read_bytes()[:2_000_000])
         encoding = detection.get("encoding") or "latin-1"
         content = out_path.read_bytes().decode(encoding, errors="replace")
-    out_path.write_text(content)
-    return True
+    out_path.write_text(content, encoding="utf-8")
 
 
 def extract_dict(jar_path, stem, resource_dir, workdir):
@@ -415,9 +410,9 @@ def make_filter_data(lang, lt_dir, resource_dir, dist_rules, out_dir, java, clas
             lt_dir / "org" / "languagetool" / "resource" / "en", work,
         )
         dump = work / "english.dump"
-        if dump_dictionary(java, classpath, english[".dict"], english[".info"], dump):
-            forms = {line.split("\t")[0] for line in dump.read_text(encoding="utf-8").splitlines()}
-            (filters / "english_words.txt").write_text("\n".join(sorted(forms)), encoding="utf-8")
+        dump_dictionary(java, classpath, english[".dict"], english[".info"], dump)
+        forms = {line.split("\t")[0] for line in dump.read_text(encoding="utf-8").splitlines()}
+        (filters / "english_words.txt").write_text("\n".join(sorted(forms)), encoding="utf-8")
 
     # speller vocabulary: tagger dump forms + dumped speller dicts + plain lists
     words = set()
@@ -570,9 +565,7 @@ def make_build_dir(lang, lt_dir, out_root, java, classpath, keep_going):
 
             if ".dict" in extracted and ".info" in extracted:
                 if not output_dump.exists():
-                    ok = dump_dictionary(java, classpath, extracted[".dict"], extracted[".info"], output_dump)
-                    if not ok and not output_dump.exists():
-                        output_dump.write_text("")
+                    dump_dictionary(java, classpath, extracted[".dict"], extracted[".info"], output_dump)
                 synth_dict, synth_info = extracted.get(".dict"), extracted.get(".info")
                 # synth dict is a separate {stem}_synth.dict
                 synth_pair = {}
@@ -592,22 +585,13 @@ def make_build_dir(lang, lt_dir, out_root, java, classpath, keep_going):
                             except KeyError:
                                 pass
                 if ".dict" in synth_pair and ".info" in synth_pair and not synth_dump.exists():
-                    ok = dump_dictionary(java, classpath, synth_pair[".dict"], synth_pair[".info"], synth_dump)
-                    if ok:
-                        # sort by key (column 1) so the FST can be built streaming;
-                        # large dumps must not be loaded into memory at once
-                        sh(
-                            [
-                                "sort",
-                                "-t",
-                                "\t",
-                                "-k1,1",
-                                "-o",
-                                str(synth_dump),
-                                str(synth_dump),
-                            ],
-                            env={**os.environ, "LC_ALL": "C"},
-                        )
+                    dump_dictionary(java, classpath, synth_pair[".dict"], synth_pair[".info"], synth_dump)
+                    # sort by key (column 1) so the FST can be built streaming;
+                    # large dumps must not be loaded into memory at once
+                    sh(
+                        ["sort", "-t", "\t", "-k1,1", "-o", str(synth_dump), str(synth_dump)],
+                        env={**os.environ, "LC_ALL": "C"},
+                    )
             else:
                 output_dump.write_text("")
 
@@ -706,7 +690,7 @@ def main():
             failures.append(lang)
 
     if failures:
-        logging.error("failed languages: %s", failures)
+        sys.exit(f"failed languages: {failures}")
     print(f"Done. {len(langs) - len(failures)}/{len(langs)} languages.")
 
 

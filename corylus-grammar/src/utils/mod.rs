@@ -8,6 +8,20 @@ pub mod regex;
 
 use regex::Regex;
 
+/// Serializes a hash map like serde does, but sorted: a hash map iterates in a random order,
+/// and two builds must write the same bytes.
+pub(crate) fn in_key_order<K, V, S>(
+    map: &std::collections::HashMap<K, V>,
+    serializer: S,
+) -> Result<S::Ok, S::Error>
+where
+    K: serde::Serialize + Ord,
+    V: serde::Serialize,
+    S: serde::Serializer,
+{
+    serializer.collect_map(map.iter().collect::<std::collections::BTreeMap<_, _>>())
+}
+
 // see https://stackoverflow.com/questions/38406793/why-is-capitalizing-the-first-letter-of-a-string-so-convoluted-in-rust
 pub fn apply_to_first<F>(string: &str, func: F) -> String
 where
@@ -73,4 +87,19 @@ pub fn fix_nospace_chars(text: &str) -> String {
         })
         .map(|x| x.1)
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::{BTreeMap, HashMap};
+
+    #[test]
+    fn hash_maps_are_written_in_key_order() {
+        #[derive(serde::Serialize)]
+        struct Unordered(#[serde(serialize_with = "super::in_key_order")] HashMap<u32, String>);
+
+        let entries = || (0..200u32).map(|i| (i, i.to_string()));
+        let sorted = bincode::serialize(&entries().collect::<BTreeMap<_, _>>()).unwrap();
+        assert_eq!(bincode::serialize(&Unordered(entries().collect())).unwrap(), sorted);
+    }
 }
