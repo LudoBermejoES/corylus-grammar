@@ -980,3 +980,24 @@ fn a_binary_read_from_a_stream_gives_the_results_of_its_file() {
     }
     assert!(spelling, "no spelling error found");
 }
+
+#[test]
+fn an_open_parenthesis_in_a_long_paragraph_does_not_stop_the_check() {
+    for (lang, sentence, wrong) in &[
+        ("es", "El perro come pan y luego se va a dormir. ", "Ha leido todo el libro. "),
+        ("en", "The dog eats bread and then goes to sleep. ", "I can due his homework. "),
+    ] {
+        let rules = format!("../storage/{}_rules.bin", lang);
+        if !std::path::Path::new(&rules).exists() {
+            eprintln!("SKIPPED: no {}", rules);
+            continue;
+        }
+        let tokenizer = Tokenizer::with_lang(format!("../storage/{}_tokenizer.bin", lang), lang).unwrap();
+        let rules = Rules::with_lang(rules, lang).unwrap();
+        let text = format!("({}{}{}", sentence.repeat(200), wrong, sentence.repeat(200));
+        assert_eq!(tokenizer.pipe(&text).count(), 401, "{}", lang);
+        let at = 1 + sentence.len() * 200;
+        let found = rules.suggest(&text, &tokenizer);
+        assert!(found.iter().any(|s| (at..at + wrong.len()).contains(&s.span().byte().start)), "{}", lang);
+    }
+}

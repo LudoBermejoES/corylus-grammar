@@ -32,6 +32,8 @@ rayon = "1.5"
 
 # regex backends
 onig = { version = "6.1", default_features = false, optional = true }
+# only for the retry limit of a whole search, which `onig` does not offer
+onig_sys = { version = "69", default_features = false, optional = true }
 fancy-regex = { version = "0.5", optional = true }
 
 # needed for the bin targets
@@ -56,7 +58,7 @@ fs-err = "2.5"
 [features]
 default = ["regex-onig"]
 
-regex-onig = ["onig"]
+regex-onig = ["onig", "onig_sys"]
 # to switch to the fancy-regex engine, disable default features and add this feature
 regex-fancy = ["fancy-regex"]
 
