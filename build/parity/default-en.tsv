@@ -1,0 +1,10 @@
+id	side	count	example
+MORFOLOGIK_RULE_EN_US	only LanguageTool	25	For complete details of the Summit, visit wash.cfm.
+MORFOLOGIK_RULE_EN_US	other replacements	25	The main settlements on the west coast are around Sai Khao, Hat Kai Mook, Hat Kai Bae, Ban Klong Prao and the fishing village of Bang Bao on the south coast.
+MORFOLOGIK_RULE_EN_US	only corylus-grammar	5	We will have Exhibit B in hand first thing tomorrow via FEDEX to confirm this.
+A_INFINITIVE[1]	other replacements	2	... the club managed to a bring their total revenue up to € 54 million euros.
+ADVERB_VERB_ADVERB_REPETITION[1]	other replacements	1	If it isn’t don’t say things that could be considered offensive.
+BE_PART_AGREEMENT_2[1]	only LanguageTool	1	Where has the kids run off to?
+HAVE_PART_AGREEMENT[5]	other replacements	1	Have you've been feeling well?
+SUBJECT_VERB_AGREEMENT[1]	only corylus-grammar	1	A lot more old German have been infected.
+UPPERCASE_SENTENCE_START	only corylus-grammar	1	nhac.tat.nguyen:

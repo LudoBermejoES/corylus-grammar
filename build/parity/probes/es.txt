@@ -1,0 +1,27 @@
+# <LanguageTool rule id><TAB><sentence>: for rules that ship no incorrect example
+DOUBLE_PUNCTUATION	Llegó tarde,, como siempre.
+ES_UNPAIRED_BRACKETS	Vino (y se fue enseguida.
+MORFOLOGIK_RULE_ES	Tengo un problmea.
+SPANISH_WORD_REPEAT_RULE	Quiero quiero ir a casa.
+WHITESPACE_RULE	Vino  ayer.
+TOO_LONG_SENTENCE	Ayer salimos y caminamos mucho por la ciudad y caminamos mucho por la ciudad y caminamos mucho por la ciudad y caminamos mucho por la ciudad y caminamos mucho por la ciudad y caminamos mucho por la ciudad y caminamos mucho por la ciudad y caminamos mucho por la ciudad y caminamos mucho por la ciudad y caminamos mucho por la ciudad y caminamos mucho por la ciudad y caminamos mucho por la ciudad hasta que anocheció.
+TOO_LONG_PARAGRAPH	Ayer salimos a caminar por la ciudad. Ayer salimos a caminar por la ciudad. Ayer salimos a caminar por la ciudad. Ayer salimos a caminar por la ciudad. Ayer salimos a caminar por la ciudad. Ayer salimos a caminar por la ciudad. Ayer salimos a caminar por la ciudad. Ayer salimos a caminar por la ciudad. Ayer salimos a caminar por la ciudad. Ayer salimos a caminar por la ciudad. Ayer salimos a caminar por la ciudad. Ayer salimos a caminar por la ciudad. Ayer salimos a caminar por la ciudad. Ayer salimos a caminar por la ciudad. Ayer salimos a caminar por la ciudad. Ayer salimos a caminar por la ciudad. Ayer salimos a caminar por la ciudad. Ayer salimos a caminar por la ciudad. Ayer salimos a caminar por la ciudad. Ayer salimos a caminar por la ciudad. Ayer salimos a caminar por la ciudad. Ayer salimos a caminar por la ciudad. Ayer salimos a caminar por la ciudad. Ayer salimos a caminar por la ciudad. Ayer salimos a caminar por la ciudad. Ayer salimos a caminar por la ciudad. Ayer salimos a caminar por la ciudad. Ayer salimos a caminar por la ciudad. Ayer salimos a caminar por la ciudad. Ayer salimos a caminar por la ciudad. Ayer salimos a caminar por la ciudad. Ayer salimos a caminar por la ciudad. Ayer salimos a caminar por la ciudad. Ayer salimos a caminar por la ciudad. Ayer salimos a caminar por la ciudad. Ayer salimos a caminar por la ciudad. Ayer salimos a caminar por la ciudad. Ayer salimos a caminar por la ciudad. Ayer salimos a caminar por la ciudad. Ayer salimos a caminar por la ciudad. 
+REP_POR_LO_TANTO	Por lo tanto, saldremos. Por lo tanto, llegaremos pronto. Por lo tanto, comeremos allí.
+REP_ANTES	Antes vivía aquí. Antes trabajaba cerca. Antes salía mucho.
+REP_YA_QUE	Vino ya que quería verte. Se quedó ya que llovía. Cenó ya que tenía hambre.
+REP_USO	El uso del agua sube. El uso de la luz baja. El uso del gas sigue igual.
+REP_DESPUES	Después comimos. Después paseamos. Después volvimos.
+REP_IMPORTANTE	Es importante venir. Es importante llegar pronto. Es importante avisar.
+REP_LUGAR	Es un lugar bonito. Busco un lugar tranquilo. Conozco un lugar mejor.
+REP_COMPROBAR	Comprobamos que viene. Comprobamos que sale. Comprobamos que vuelve.
+REP_CREER	Creo que viene. Creo que sale. Creo que vuelve.
+REP_REVISAR	Revisamos que viene. Revisamos que sale. Revisamos que vuelve.
+REP_PENSAR	Pienso que viene. Pienso que sale. Pienso que vuelve.
+REP_VERIFICAR	Verificamos que viene. Verificamos que sale. Verificamos que vuelve.
+ES_SIMPLE_REPLACE_SIMPLE	Mañana jugamos al fútsal.
+ES_SIMPLE_REPLACE_VERBS	No quiero eruptar en la mesa.
+ES_REPEATEDWORDS	Es algo habitual. Parece habitual en él. Resulta habitual verlo.
+ES_REPEATEDWORDS	Es usual. Parece usual en él. Resulta usual verlo.
+REP_CREAR	Queremos crear una web. Vamos a crear un logo. Toca crear un nombre.
+REP_CREAR	Creo que creamos algo. Creamos otra cosa. Creamos una más.
+SPANISH_WRONG_WORD_IN_CONTEXT	Puso el equipaje en la vaca del vehículo.

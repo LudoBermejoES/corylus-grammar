@@ -1,0 +1,12 @@
+id	side	count	example
+MORFOLOGIK_RULE_ES	only LanguageTool	13	El documento no contiene «maindoc.xml2».
+MORFOLOGIK_RULE_ES	other replacements	4	Epi promedio 10 triples por partido.
+MORFOLOGIK_RULE_ES	only corylus-grammar	3	Recitan el ora pro nobis.
+AGREEMENT_POSTPONED_ADJ[3]	only LanguageTool	2	La casa del pueblo blancos.
+AGREEMENT_POSTPONED_ADJ[3]	other replacements	2	Cuando alargues la mano y la saques llena de mocos, te darás cuenta.
+APOSTROFO_ACENTO[8]	other replacements	2	L’ALCOIA
+CUAL_CON_TILDE[4]	only LanguageTool	2	Quiero saber cual es el significado de esta palabra.
+HABER_DE_INFINITIVO[2]	other replacements	1	Puede haber de uno a ocho casos.
+PREP_VERB[16]	other replacements	1	Prestando dinero a he aprendido algo.
+PRONOMBRE_SIN_VERBO[11]	other replacements	1	Me pidió que te lo entregada.
+WRONG_IMPERATIVE[8]	other replacements	1	De estos dales.
