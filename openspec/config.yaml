@@ -1,0 +1,18 @@
+schema: spec-beads
+
+context: |
+  corylus-grammar: the Spanish and English grammar checker for the Corylus writing app. A separate
+  program that Corylus starts; it reads one JSON line per request and writes one JSON line per
+  answer on stdin and stdout. Derived from corylus-grammar-ruler (nlprule, commit 04baf06), which
+  derives from LanguageTool (LGPL 2.1 or later). One data file per language (es.cgd, en.cgd), built
+  from a pinned LanguageTool snapshot. Spelling is left to Hunspell in Corylus. Corylus never
+  compiles this repository: it is the submodule grammar/ of the Corylus repository, on its alpha
+  branch only.
+
+rules:
+  proposal:
+    - Keep proposals under 500 words and include a Non-goals section
+    - State whether the change makes existing rule binaries invalid
+  beads:
+    - Each issue is small (max ~2h), has acceptance criteria saying how to verify it, and lands its own tests
+    - Name the languages an issue affects, and whether its check needs data files or the release build

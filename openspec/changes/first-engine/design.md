@@ -1,0 +1,249 @@
+# Design
+
+## Context
+
+See proposal.md for the why. Measured on a Mac with Apple M4, 24 GB, macOS 27.2, release build
+with LTO and `opt-level = "s"`, as in Corylus; numbers from the study's update section
+(`estudio-gramatica-corylus.md`, 2026-12-23). The rule engine is nlprule's `Rules` and `Tokenizer`
+from corylus-grammar-ruler at 04baf06, which is Rust, `Send + Sync`, and parallel with rayon.
+
+## Goals / Non-Goals
+
+**Goals:** a Rust program that Corylus can build against from this document alone; a protocol that
+the Corylus client implements without talking to the engine author; memory returned to the system
+when the process exits.
+
+**Non-goals:** a second protocol version, streaming answers, a cache, any setting file.
+
+## Decisions
+
+**1. A separate program, stdin and stdout only.** Reason: LGPL separation; memory is returned at
+exit (the study measured 52 to 73 MB left inside a process after its language is freed); Corylus can
+cut a check by killing the process; a crash does not take the editor down.
+
+**2. One language per process, chosen by the data file.** `corylus-grammar --data es.cgd` loads one
+language. A request for another language gets `wrong_language`. Reason: Corylus restarts the process
+for a language change, so memory always comes back; a silent switch would keep the freed memory.
+
+**3. Language and data are checked twice.** The hello line names the language; each request names
+it again. Reason: a wrong pairing fails loudly with a code, not as an answer checked with the wrong rules.
+
+**4. One answer per request; one request at a time from the client.** The engine answers in order;
+the client waits for each answer. Reason: no ids to match out of order, and a kill loses one request only.
+
+**5. Time limit between rules.** The engine checks the clock before each rule and stops when
+`timeLimitMs` has passed; it answers with the matches found and `complete: false`. Reason: a single
+`Rules::suggest` call cannot be stopped, but its work is a set of rules. The worst single rule is
+measured in task E5; if a rule can exceed 250 ms, the check moves inside the matcher. Alternative
+rejected: kill only, which loses the matches already found.
+
+**6. Spelling and variant rules.** Spelling rules are removed at build time. Variant rules (for
+example `EN_US_SIMPLE_REPLACE`, and rules that flag British spellings as wrong) are present but off;
+a request with `variant` switches them on for that request only. Reason: the decision of the owner
+(both variants accepted unless one is asked for) and the study's false alerts (7 on 583 words of
+correct English, 14 on 116 British words, most from spelling and variant rules).
+
+**7. Positions in UTF-16.** The engine converts its byte offsets to UTF-16 code units of the text as
+received. Reason: the editor indexes JavaScript strings, which are UTF-16.
+
+**8. Matches sorted** by `start`, then `end`, then `rule`. Reason: the same text always gives the same
+bytes, which the parity tests need.
+
+**9. Data file: one file per language with a JSON header line.** Layout in the "Data file" section
+below. Reason: one download and one check per language instead of three files; the header rejects
+other formats and languages with a clear error. Alternative rejected: reuse the nlprule `.bin`
+files, which have no header, so a wrong file would load and fail later.
+
+**10. `--version` for the installer.** The Corylus installer runs `corylus-grammar --version` before it
+marks the module installed. Reason: it catches a program that does not speak the protocol Corylus
+pins, before the editor uses it.
+
+**11. No CI for releases.** Builds and tests run on the two target machines by hand before a release.
+Reason: the team rule that releases are built locally. Tests run with `cargo test --release` on
+each machine; `scripts/` holds the release package script.
+
+**12. `check_server` is not imported.** Parity runs stay in the nlprule repository. Reason: decision 3
+of the study, and the parity runs need the old binaries.
+
+## Protocol
+
+Protocol version **1**. The data format is **1**. Both are reported by `--version` and in the hello line.
+
+### Start
+
+    corylus-grammar --data <path to a .cgd file>
+    corylus-grammar --version
+
+- The only arguments are `--data <path>` or `--version`. Anything else: usage on stderr, exit 2,
+  nothing on stdout.
+- `--version` prints one line and exits 0 without reading stdin:
+
+      corylus-grammar 0.1.0 protocol 1 format 1
+
+- Without `--version`, the engine reads the data file (section "Data file"). On success it writes the
+  hello line. On failure it writes one error line with `"id":null` and exits 2.
+
+### Lines
+
+- Every message is one line: a UTF-8 JSON object ending in LF (0x0A). The engine never writes a line
+  break inside a message.
+- Readers strip one trailing CR (0x0D) before parsing. Writers send LF only.
+- An empty line (after the CR strip) is ignored and gets no answer.
+- stderr carries log text for people. It never carries request or answer text. The client keeps the
+  last 4 KiB of stderr for diagnostics.
+
+### Hello (engine to client)
+
+    {"type":"hello","protocol":1,"engine":"0.1.0","format":1,"lang":"es","rules":"6.9-20261223"}
+
+Sent once, after the data file loaded. The client waits up to 10 s for it.
+
+### Request (client to engine)
+
+    {"id":"12","lang":"es","text":"Los niños camina mal.","timeLimitMs":3000}
+    {"id":"13","lang":"en","text":"The harbour is quiet.","timeLimitMs":3000,"variant":"en-US"}
+
+| Field | Type | Rule |
+|---|---|---|
+| `id` | string | 1 to 64 bytes. Echoed in the answer. |
+| `lang` | string | Must equal the `lang` of hello. Otherwise `wrong_language`. |
+| `text` | string | Any text, may be empty. Line breaks and control characters are JSON escapes. Lone surrogates are invalid. |
+| `timeLimitMs` | integer | Required. 100 to 30000. |
+| `variant` | string | Optional. `en-US` or `en-GB`. Only with `lang` `en`; otherwise `bad_request`. Absent: both variants accepted. |
+
+Unknown fields are ignored. Field names are case-sensitive.
+
+### Result (engine to client)
+
+    {"type":"result","id":"12","complete":true,"matches":[{"rule":"EXAMPLE/GROUP/1","category":"EXAMPLE","message":"Example message.","start":4,"end":10,"replacements":["niños"]}]}
+
+    {"type":"result","id":"12","complete":false,"reason":"time_limit","matches":[]}
+
+- `complete` is `true` when every rule ran before the limit. `reason` appears only when `complete` is `false`, and its only value is `time_limit`.
+- Match fields: `rule` is the rule id as nlprule gives it, `CATEGORY/GROUP/N`; `category` is its first
+  segment; `message` is the rule's message; `start` and `end` are UTF-16 code units from the start of
+  `text`, `start` inclusive and `end` exclusive; `replacements` is an array of strings, possibly empty.
+- Matches are sorted by `start`, then `end`, then `rule`.
+- Task E1 checks that the first segment of `rule` is the LanguageTool category name (`GRAMMAR`,
+  `STYLE`, `TYPOS`, and so on). If it is not, the mapping is written in the protocol before E6.
+
+### Error (engine to client)
+
+    {"type":"error","id":"12","code":"wrong_language","message":"engine loaded es, request asked en"}
+    {"type":"error","id":null,"code":"too_large","message":"request line longer than 1048576 bytes"}
+
+| Code | When | Engine after it |
+|---|---|---|
+| `bad_request` | Not a JSON object; a field missing or of the wrong type; `id` out of range; `timeLimitMs` out of range; `variant` not allowed; invalid text. `id` is echoed when it can be read, otherwise null. | Keeps running |
+| `too_large` | A request line over 1,048,576 bytes before its LF. `id` is null. | Keeps running; discards input to the next LF without storing it |
+| `wrong_language` | `lang` differs from hello. | Keeps running |
+| `internal` | A panic while checking. | Exits 3 after this line |
+| `no_data` | Startup only: the data file cannot be opened. | Exits 2 |
+| `bad_data` | Startup only: the data file fails a check in "Data file". | Exits 2 |
+
+A client that reads an `error` with a `null` id while a request is in flight counts that request as
+failed.
+
+### Limits
+
+| Item | Limit |
+|---|---|
+| Request line | 1,048,576 bytes, LF not counted |
+| Answer line | The client accepts up to 16 MiB; longer is a protocol failure |
+| `id` | 1 to 64 bytes |
+| `timeLimitMs` | 100 to 30000 |
+| Matches per answer | No limit |
+
+### Shutdown
+
+- The client closes stdin. The engine reads end of input, writes nothing more, and exits 0.
+- A partial line at end of input (no LF) is discarded; exit 0.
+- The client waits 2 s after closing stdin, then kills the process. Killing is safe: the engine writes
+  no files and keeps no state.
+- If the engine cannot write to stdout, it exits 1.
+- When Corylus dies, its pipe closes and the engine reads end of input and exits. This is what keeps
+  the engine from outliving Corylus.
+
+### Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | End of input, or `--version` |
+| 1 | Writing to stdout failed |
+| 2 | Usage error, `no_data` or `bad_data` |
+| 3 | `internal` panic |
+
+### Versions
+
+- The protocol is one integer. An engine speaks exactly one protocol, and the Corylus build pins
+  the one it speaks. Corylus refuses hello lines with any other `protocol`, and tells the writer to
+  update the grammar module. There is no range negotiation.
+- A change that alters the meaning of a field, makes a field required, or changes an error code's
+  meaning is a new protocol number. Adding optional fields to answers is allowed in protocol 1, and
+  clients ignore fields they do not know. A client treats an unknown error code as a failed request.
+- The data `format` is separate and is in the hello line too. A new layout of the data file is a
+  new format.
+
+### Example session (engine lines start with `<`, client lines with `>`)
+
+    < {"type":"hello","protocol":1,"engine":"0.1.0","format":1,"lang":"es","rules":"6.9-20261223"}
+    > {"id":"1","lang":"es","text":"Hola.","timeLimitMs":3000}
+    < {"type":"result","id":"1","complete":true,"matches":[]}
+    > this is not json
+    < {"type":"error","id":null,"code":"bad_request","message":"not a JSON object"}
+    > {"id":"2","lang":"en","text":"Hi.","timeLimitMs":3000}
+    < {"type":"error","id":"2","code":"wrong_language","message":"engine loaded es, request asked en"}
+    > (stdin closed)
+    (process exits 0)
+
+## Data file
+
+One file per language: `es.cgd` or `en.cgd`. Created by the build script in `build/`.
+
+- **Header:** the first line of the file, a UTF-8 JSON object ending in LF, at most 4096 bytes
+  including the LF:
+
+      {"format":1,"language":"es","rules":"6.9-20261223"}
+
+  - `format`: integer, must be `1`.
+  - `language`: `es` or `en`.
+  - `rules`: string of 1 to 64 characters: the LanguageTool version and the build date, `<version>-<YYYYMMDD>`.
+  - Other keys are ignored.
+- **Payload:** the rules and the tokenizer, after the header, in the layout the engine defines for
+  format 1. Spelling data is not in the payload. The engine maps the file read-only.
+
+Load checks, in order; the first failure is `bad_data` (or `no_data` when the file cannot be opened):
+
+1. The header line exists within 4096 bytes and parses as an object.
+2. `format` is 1; `language` is `es` or `en`; `rules` is 1 to 64 characters.
+3. The whole payload decodes. A truncated or altered payload fails here, at start, not while checking.
+
+Messages name the failed check, for example `format 2 not supported; this engine reads format 1`,
+`language fr not supported`, `data truncated or damaged`.
+
+The file must not change while an engine has it open. Corylus and the build replace files by renaming
+a new file over the old one, never by writing in place. (On Windows a file held open cannot be replaced,
+so Corylus stops the engine first.)
+
+## Risks / Trade-offs
+
+- [A rule runs longer than the time limit margin] → measured in E5; the check moves inside the matcher if needed.
+- [Windows build fails on a C dependency (Oniguruma)] → E8 builds on Windows with the MSVC toolchain before any release.
+- [LanguageTool snapshots change and the rule list moves] → each snapshot needs a rebuild and the parity run of E7; the zip of the snapshot is kept with the release (licensing).
+- [A data file changed in place kills the engine (mapped file)] → rename-only rule above; Corylus stops the engine before replacing files.
+- [Parity drops by the removed rules] → expected; E7 checks that the differences consist only of removed rule ids.
+- [Windows antivirus or SmartScreen warns about the downloaded program] → not measured here; owner check.
+
+## Migration Plan
+
+None. The repository is new. Corylus gets the engine through its module (`own-grammar-engine`).
+
+## Open Questions
+
+- **Owner: Ludo.** Accept LGPL 2.1 or later for the whole program and data, with the source offered
+  (licensing). Blocks the public release only.
+- **Owner: Ludo.** The [Abogado] points of the study: the separation as a separate program (mere
+  aggregation); the GPL origin of part of the English rules from After the Deadline, which would block
+  English data only; the licence of a third party's commits (branch `pr-92` in the nlprule history); the
+  separation of `PROPIA_` rules. Blocks the public release only.
+- **Owner: Ludo.** Keep or give up the 14 `PROPIA_` rules. Not needed for this change.
