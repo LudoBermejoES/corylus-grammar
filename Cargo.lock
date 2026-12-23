@@ -130,7 +130,7 @@ dependencies = [
 
 [[package]]
 name = "corylus-grammar"
-version = "0.6.4"
+version = "0.1.0"
 dependencies = [
  "bimap",
  "bincode",
@@ -149,6 +149,7 @@ dependencies = [
  "memmap2",
  "once_cell",
  "onig",
+ "onig_sys",
  "quickcheck",
  "quickcheck_macros",
  "rayon",

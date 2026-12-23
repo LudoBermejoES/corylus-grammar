@@ -1,7 +1,10 @@
-use std::convert::TryInto;
+use std::{
+    convert::TryInto,
+    time::{Duration, Instant},
+};
 
 use lazy_static::lazy_static;
-use corylus_grammar::{rule::id::Category, types::Position, Rules, Tokenizer};
+use corylus_grammar::{rule::id::Category, rules::Variant, types::Position, Rules, Tokenizer};
 use quickcheck_macros::quickcheck;
 
 const TOKENIZER_PATH: &str = "../storage/en_tokenizer.bin";
@@ -165,12 +168,9 @@ fn suggest_only_reaches_default_off_overlapped_and_builtin_rules() {
     assert!(rules.suggest("I can not go", &*TOKENIZER).is_empty());
     assert_eq!(ids("I can not go", "TYPOS/CAN_NOT/0"), ["TYPOS/CAN_NOT/0"]);
 
-    // built-ins: the speller wins the overlap, which hides the casing rule
-    let all = rules.suggest("teh cat sat.", &*TOKENIZER);
-    assert!(all.iter().all(|s| s.source() != "UPPERCASE_SENTENCE_START"));
-    for id in ["MORFOLOGIK_RULE_EN_US", "UPPERCASE_SENTENCE_START"] {
-        assert_eq!(ids("teh cat sat.", id), [id]);
-    }
+    // built-ins
+    let id = "UPPERCASE_SENTENCE_START";
+    assert_eq!(ids("the cat sat.", id), [id]);
 }
 
 #[test]
@@ -410,40 +410,6 @@ fn unpaired_brackets_follow_languagetool() {
 }
 
 #[test]
-fn spelling_follows_the_dictionary_case_and_splits_words() {
-    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../storage");
-    for (lang, text, word, suggestion) in [
-        ("en", "He is learning english now.", "english", Some("English")),
-        ("en", "That is alot of work.", "alot", Some("a lot")),
-        ("en", "I realise that now.", "realise", Some("realize")),
-        ("en", "See uscourts.gov for it.", "uscourts", None),
-        ("es", "La casa es casi toda residencal.", "residencal", Some("residen cal")),
-        ("es", "Usa la fuente Times New Roman.", "New", None),
-    ] {
-        let rules = format!("{}/{}_rules.bin", dir, lang);
-        if !std::path::Path::new(&rules).exists() {
-            eprintln!("SKIPPED: no {}", rules);
-            continue;
-        }
-        let tokenizer = Tokenizer::new(format!("{}/{}_tokenizer.bin", dir, lang)).unwrap();
-        let rules = Rules::with_lang(rules, lang).unwrap();
-        let found = rules
-            .suggest(text, &tokenizer)
-            .into_iter()
-            .find(|s| {
-                let span = s.span().char();
-                s.source().starts_with("MORFOLOGIK")
-                    && text.chars().skip(span.start).take(span.end - span.start).eq(word.chars())
-            })
-            .map(|s| s.replacements().to_vec());
-        match suggestion {
-            Some(s) => assert!(found.clone().unwrap_or_default().contains(&s.to_string()), "{}: {:?}", text, found),
-            None => assert!(found.is_none(), "{}: {:?}", text, found),
-        }
-    }
-}
-
-#[test]
 fn negated_tokens_and_contractions_match_like_languagetool() {
     let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../storage");
     let rules = format!("{}/en_rules.bin", dir);
@@ -462,58 +428,6 @@ fn negated_tokens_and_contractions_match_like_languagetool() {
     assert!(fires("I thin you are right.", "I_THIN"));
     assert!(!fires("How do I thin out?", "I_THIN"));
     assert!(fires("We'are happy.", "WE_APOSTROPHE_ARE"));
-}
-
-#[test]
-fn english_speller_suggests_like_languagetool() {
-    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../storage");
-    let rules = format!("{}/en_rules.bin", dir);
-    if !std::path::Path::new(&rules).exists() {
-        eprintln!("SKIPPED: no {}", rules);
-        return;
-    }
-    let tokenizer = Tokenizer::new(format!("{}/en_tokenizer.bin", dir)).unwrap();
-    let rules = Rules::with_lang(rules, "en").unwrap();
-    let speller = |text: &str| -> Vec<(String, Vec<String>)> {
-        rules
-            .suggest_only(text, &tokenizer, "MORFOLOGIK_RULE_EN_US")
-            .iter()
-            .map(|s| {
-                let span = s.span().char();
-                let flagged = text.chars().skip(span.start).take(span.end - span.start);
-                (flagged.collect(), s.replacements().to_vec())
-            })
-            .collect()
-    };
-    // a misplaced space is one match over both words
-    for (text, flagged, first) in [
-        ("We are g oing home.", "g oing", "going"),
-        ("I want to thanky ou today.", "thanky ou", "thank you"),
-    ] {
-        let found = speller(text);
-        assert_eq!(found.len(), 1, "{:?}", found);
-        assert_eq!((found[0].0.as_str(), found[0].1[0].as_str()), (flagged, first));
-    }
-    assert_eq!(speller("They lended me a book.")[0].1[0], "lent");
-    // no splits that leave a suffix
-    assert_eq!(speller("It occured to me.")[0].1, ["occurred"]);
-}
-
-#[test]
-fn spanish_speller_flags_letters_and_splits_like_languagetool() {
-    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../storage");
-    let rules = format!("{}/es_rules.bin", dir);
-    if !std::path::Path::new(&rules).exists() {
-        eprintln!("SKIPPED: no {}", rules);
-        return;
-    }
-    let tokenizer = Tokenizer::new(format!("{}/es_tokenizer.bin", dir)).unwrap();
-    let rules = Rules::with_lang(rules, "es").unwrap();
-    let speller = |text| rules.suggest_only(text, &tokenizer, "MORFOLOGIK_RULE_ES");
-    assert_eq!(speller("La z y la b son letras.").len(), 2);
-    // a match without replacements must not break correct()
-    rules.correct("La z y la b son letras.", &tokenizer);
-    assert_eq!(speller("Vino a casa2.")[0].replacements()[0], "casa 2");
 }
 
 #[test]
@@ -586,60 +500,6 @@ fn english_words_in_spanish_are_not_spelling_mistakes() {
 }
 
 #[test]
-fn speller_accepts_listed_phrases_dashes_and_dropped_g() {
-    // without a language the speller does not run
-    let rules = Rules::with_lang(RULES_PATH, "en").unwrap();
-    let found = rules.suggest(
-        "Neil Gaiman says the status quo of the Israeli–Palestinian conflict keeps givin' trouble.",
-        &TOKENIZER,
-    );
-    assert!(
-        found.iter().all(|s| !s.source().contains("MORFOLOGIK")),
-        "{:?}",
-        found
-    );
-}
-
-#[test]
-fn speller_checks_after_ellipsis_and_inside_compounds_like_languagetool() {
-    let flagged = |rules: &Rules, tokenizer: &Tokenizer, text: &str| -> Vec<String> {
-        rules
-            .suggest(text, tokenizer)
-            .iter()
-            .filter(|s| s.source().contains("MORFOLOGIK"))
-            .map(|s| {
-                text.chars()
-                    .skip(s.span().start().char)
-                    .take(s.span().end().char - s.span().start().char)
-                    .collect()
-            })
-            .collect()
-    };
-    let en = Rules::with_lang(RULES_PATH, "en").unwrap();
-    assert_eq!(
-        flagged(
-            &en,
-            &TOKENIZER,
-            "He said ...ith a well-known and well-xzyzing voice about Wernicke–Korsakof syndrome."
-        ),
-        ["ith", "well-xzyzing", "Korsakof"]
-    );
-
-    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../storage");
-    let rules = format!("{}/es_rules.bin", dir);
-    if !std::path::Path::new(&rules).exists() {
-        eprintln!("SKIPPED: no {}", rules);
-        return;
-    }
-    let tokenizer = Tokenizer::new(format!("{}/es_tokenizer.bin", dir)).unwrap();
-    let rules = Rules::with_lang(rules, "es").unwrap();
-    assert_eq!(
-        flagged(&rules, &tokenizer, "No lo savía—dijo ...ayerr."),
-        ["lo savía", "ayerr"]
-    );
-}
-
-#[test]
 fn text_rules_and_segmentation_read_like_languagetool() {
     let rules = Rules::with_lang(RULES_PATH, "en").unwrap();
     let flagged = |text: &str| -> Vec<String> {
@@ -647,7 +507,7 @@ fn text_rules_and_segmentation_read_like_languagetool() {
             .suggest(text, &TOKENIZER)
             .iter()
             .filter(|s| {
-                ["WORD_REPEAT_RULE", "DOUBLE_PUNCTUATION", "UNPAIRED", "UPPERCASE_SENTENCE", "MORFOLOGIK"]
+                ["WORD_REPEAT_RULE", "DOUBLE_PUNCTUATION", "UNPAIRED", "UPPERCASE_SENTENCE"]
                     .iter()
                     .any(|family| s.source().contains(family))
             })
@@ -911,8 +771,6 @@ fn rules_over_the_whole_text_follow_languagetool() {
         ("Glace fruit is nice.", "EN_DIACRITICS_REPLACE_ORTHOGRAPHY_GLACE", "Glace", "Glacé"),
         ("We met Abu Zubaidah there.", "EN_MULTITOKEN_SPELLING_TWO", "Abu Zubaidah", "Abu Zubaydah"),
         ("So, the whistle blower left.", "EN_COMPOUNDS_WHISTLE_BLOWER", "whistle blower", "whistle-blower"),
-        // the style rule on the same place loses to the speller
-        ("I ordered a Cdrom with it.", "MORFOLOGIK_RULE_EN_US", "Cdrom", "CDROM"),
         // reported without a replacement
         ("Five different Duan's are celebrated.", "SPURIOUS_APOSTROPHE", "Duan's", ""),
     ] {
@@ -959,10 +817,9 @@ fn a_binary_read_from_a_stream_gives_the_results_of_its_file() {
     let tokenizer = Tokenizer::from_reader(open(TOKENIZER_PATH)).unwrap();
     let mut streamed = Rules::from_reader(open(RULES_PATH)).unwrap();
     let options = RULES_PATH.replace("rules.bin", "speller_meta.txt");
-    // without a language the speller does not run
+    // some built-in rules need the language
     streamed.set_lang("en", &std::fs::read_to_string(options).unwrap_or_default());
     let mut mapped = Rules::with_lang(RULES_PATH, "en").unwrap();
-    let mut spelling = false;
     // checking does not need the examples
     mapped.discard_examples();
     assert!(mapped.rules().iter().all(|rule| rule.examples().is_empty()));
@@ -976,7 +833,107 @@ fn a_binary_read_from_a_stream_gives_the_results_of_its_file() {
         assert_eq!(tokens(&tokenizer), tokens(&TOKENIZER));
         let found = streamed.suggest(text, &tokenizer);
         assert_eq!(found, mapped.suggest(text, &TOKENIZER));
-        spelling |= found.iter().any(|s| s.source().contains("MORFOLOGIK"));
+        assert!(!found.is_empty(), "{}", text);
     }
-    assert!(spelling, "no spelling error found");
+}
+
+#[test]
+fn an_open_parenthesis_in_a_long_paragraph_does_not_stop_the_check() {
+    for (lang, sentence, wrong) in &[
+        ("es", "El perro come pan y luego se va a dormir. ", "Ha leido todo el libro. "),
+        ("en", "The dog eats bread and then goes to sleep. ", "I can due his homework. "),
+    ] {
+        let rules = format!("../storage/{}_rules.bin", lang);
+        if !std::path::Path::new(&rules).exists() {
+            eprintln!("SKIPPED: no {}", rules);
+            continue;
+        }
+        let tokenizer = Tokenizer::with_lang(format!("../storage/{}_tokenizer.bin", lang), lang).unwrap();
+        let rules = Rules::with_lang(rules, lang).unwrap();
+        let text = format!("({}{}{}", sentence.repeat(200), wrong, sentence.repeat(200));
+        assert_eq!(tokenizer.pipe(&text).count(), 401, "{}", lang);
+        let at = 1 + sentence.len() * 200;
+        let found = rules.suggest(&text, &tokenizer);
+        assert!(found.iter().any(|s| (at..at + wrong.len()).contains(&s.span().byte().start)), "{}", lang);
+    }
+}
+
+/// The rules and the tokenizer of a language, if they are built.
+fn load(lang: &str) -> Option<(Rules, Tokenizer)> {
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../storage");
+    let rules = format!("{}/{}_rules.bin", dir, lang);
+    if !std::path::Path::new(&rules).exists() {
+        eprintln!("SKIPPED: no {}", rules);
+        return None;
+    }
+    let tokenizer = Tokenizer::new(format!("{}/{}_tokenizer.bin", dir, lang)).unwrap();
+    Some((Rules::with_lang(rules, lang).unwrap(), tokenizer))
+}
+
+#[test]
+fn a_check_ends_at_its_time_limit() {
+    let limit = Duration::from_millis(1000);
+    for (lang, words) in [("es", "Los niños comen pan con la casa de su madre y "), ("en", "The boys eats bread with a apple of his mother and ")] {
+        let (rules, tokenizer) = match load(lang) {
+            Some(loaded) => loaded,
+            None => continue,
+        };
+        // each of these spent seconds in another stage: splitting, tagging, chunking,
+        // disambiguation, one rule
+        for unit in [words, "a. ", "[a. ", "a ", "-", "'", ", ", "\"a ", "\u{645} "] {
+            for length in [30_000, 1_000_000] {
+                let text = unit.repeat(length / unit.len());
+                let start = Instant::now();
+                let checked = rules.check(&text, &tokenizer, None, Some(start + limit));
+                let taken = start.elapsed();
+                assert!(taken < limit + Duration::from_millis(250), "{} {:?} {}: {:?}", lang, unit, length, taken);
+                assert!(checked.complete || taken >= limit);
+            }
+        }
+        // a limit that is not reached changes nothing, also in a text that is read in parts
+        let long = "Dado a que vino (a las 3. h. y luego), he are here... the the end. ".repeat(200);
+        let found = |deadline| {
+            let checked = rules.check(&long, &tokenizer, None, deadline);
+            assert!(checked.complete);
+            format!("{:?}", checked.suggestions)
+        };
+        assert_eq!(found(Some(Instant::now() + 60 * limit)), found(None));
+        let paragraph = words.repeat(1000 / words.len());
+        let checked = rules.check(&paragraph, &tokenizer, None, Some(Instant::now() + 3 * limit));
+        assert!(checked.complete);
+    }
+}
+
+#[test]
+fn a_british_or_american_word_is_wrong_only_in_the_other_variant() {
+    let (rules, tokenizer) = match load("en") {
+        Some(loaded) => loaded,
+        None => return,
+    };
+    let check = |text: &str, variant| -> Vec<(String, Vec<String>)> {
+        let checked = rules.check(text, &tokenizer, variant, None);
+        let matches = checked.suggestions.iter();
+        matches.map(|s| (s.source().to_string(), s.replacements().to_vec())).collect()
+    };
+    let (us, gb) = (Some(Variant::American), Some(Variant::British));
+    let found = |id: &str, to: &str| vec![(id.to_string(), vec![to.to_string()])];
+    for (text, variant, expected) in [
+        ("The harbour is quiet.", None, vec![]),
+        ("The harbour is quiet.", gb, vec![]),
+        ("The harbour is quiet.", us, found("EN_US_VARIANT", "harbor")),
+        ("The harbor is quiet.", None, vec![]),
+        ("The harbor is quiet.", us, vec![]),
+        ("The harbor is quiet.", gb, found("EN_GB_VARIANT", "harbour")),
+        // both are right in British English
+        ("They organize a story about the program.", gb, vec![]),
+    ] {
+        assert_eq!(check(text, variant), expected, "{} {:?}", text, variant);
+    }
+}
+
+#[test]
+fn a_misspelled_word_is_no_match() {
+    if let Some((rules, tokenizer)) = load("es") {
+        assert!(rules.suggest("Hacía frío en la cassa.", &tokenizer).is_empty());
+    }
 }

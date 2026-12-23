@@ -372,66 +372,6 @@ impl<'a> Search<'a> {
     }
 }
 
-fn is_all_upper(word: &str) -> bool {
-    word.chars().all(|c| !c.is_alphabetic() || !c.is_lowercase())
-}
-
-/// First letter in uppercase and no other.
-fn is_capitalized(word: &str) -> bool {
-    let mut chars = word.chars();
-    chars.next().map_or(false, char::is_uppercase)
-        && chars.all(|c| !c.is_alphabetic() || c.is_lowercase())
-}
-
-pub(crate) fn is_mixed_case(word: &str) -> bool {
-    !is_all_upper(word)
-        && !is_capitalized(word)
-        && word.chars().any(|c| c.is_alphabetic() && !c.is_lowercase())
-}
-
-/// `MorfologikMultiSpeller.getSuggestions`: words within `distance` of `word` and splits
-/// of it in two words, the best first, in the case of `word`.
-pub(crate) fn suggestions(
-    fst: &Fst<&[u8]>,
-    options: &Options,
-    word: &str,
-    distance: usize,
-) -> Vec<String> {
-    let mut found = similar_words(fst, options, word, distance);
-    // LT searches the binary dictionary and the lists apart, and splits come in between
-    let rank = |form: &str| fst.get(form.as_bytes()).map(|out| out.value() as usize);
-    for (at, _) in word.char_indices().skip(1) {
-        let (head, tail) = word.split_at(at);
-        let known = |part: &str, lowered: bool| {
-            rank(part).or_else(|| if lowered { rank(&part.to_lowercase()) } else { None })
-        };
-        let head_rank = known(head, head.starts_with(char::is_uppercase));
-        if let (Some(a), Some(b)) = (head_rank, known(tail, is_capitalized(tail))) {
-            if (a == 0) == (b == 0) {
-                found.push((2 * FREQ_RANGES - 1, 1 + usize::from(a == 0), format!("{} {}", head, tail)));
-            }
-        }
-    }
-    found.sort_by_key(|&(weight, source, _)| (weight, source));
-
-    let cased: fn(&str) -> String = if is_all_upper(word) {
-        |form| form.to_uppercase()
-    } else if word.starts_with(char::is_uppercase) {
-        crate::builtins::uppercase_first_char
-    } else {
-        |form| form.to_string()
-    };
-    let mut seen = std::collections::HashSet::new();
-    found
-        .into_iter()
-        .map(|(_, _, form)| {
-            let changed = cased(&form);
-            if changed == word || is_mixed_case(&form) { form } else { changed }
-        })
-        .filter(|form| form != word && seen.insert(form.clone()))
-        .collect()
-}
-
 /// `Speller.findReplacementCandidates`: (weight, 0 or 2 for a word of the lists, form),
 /// the best first.
 pub(crate) fn similar_words(
@@ -511,7 +451,8 @@ mod tests {
         let bytes = map.as_fst().as_bytes();
         let pairs: Vec<_> = pairs.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect();
         let options = Options { pairs: &pairs, equivalent: &[('b', 'v')], ignore_diacritics: true };
-        suggestions(&Fst::new(bytes).unwrap(), &options, word, distance)
+        let found = similar_words(&Fst::new(bytes).unwrap(), &options, word, distance);
+        found.into_iter().map(|(_, _, form)| form).collect()
     }
 
     #[test]
@@ -519,7 +460,7 @@ mod tests {
         let words = [("casa", 20), ("cosa", 22), ("caso", 3), ("masas", 26), ("vaca", 5)];
         assert_eq!(found(&words, &[], "cassa", 1), ["casa"]);
         assert_eq!(found(&words, &[], "caza", 1), ["casa"]);
-        assert_eq!(found(&words, &[], "Casx", 1), ["Casa", "Caso"]);
+        assert_eq!(found(&words, &[], "Casx", 1), ["casa", "caso"]);
         assert_eq!(found(&words, &[], "baca", 1), ["vaca"]);
         assert_eq!(found(&[("cosa", 9), ("casa", 0)], &[], "cusa", 1), ["cosa", "casa"]);
     }
@@ -531,12 +472,5 @@ mod tests {
         assert!(found(&words, &[("qui", "ki")], "kiso", 1).is_empty());
         assert_eq!(found(&words, &[("uff", "ough")], "tuff", 1), ["tough"]);
         assert_eq!(found(&words, &[("f", "ph")], "filtre", 1), ["philtre"]);
-    }
-
-    #[test]
-    fn a_word_is_split_when_both_parts_come_from_the_same_dictionary() {
-        let words = [("mini", 9), ("mote", 9), ("Zulu", 0)];
-        assert_eq!(found(&words, &[], "minimote", 1), ["mini mote"]);
-        assert!(found(&words, &[], "Zulumote", 1).is_empty());
     }
 }

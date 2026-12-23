@@ -9,6 +9,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::{
     hash::{Hash, Hasher},
     sync::Arc,
+    time::Instant,
 };
 
 pub use regex_impl::{CaptureMatches, Captures, Match, Matches};
@@ -93,6 +94,15 @@ impl Regex {
         self.regex().captures_iter(text)
     }
 
+    /// Like [Regex::captures_iter], but the matches end when `deadline` has passed.
+    pub fn captures_iter_until<'r, 't>(
+        &'r self,
+        text: &'t str,
+        deadline: Option<Instant>,
+    ) -> regex_impl::CaptureMatches<'r, 't> {
+        self.regex().captures_iter_until(text, deadline)
+    }
+
     pub fn find_iter<'r, 't>(&'r self, text: &'t str) -> regex_impl::Matches<'r, 't> {
         self.regex().find_iter(text)
     }
@@ -164,6 +174,15 @@ mod regex_impl_fancy {
             CaptureMatches(self.regex.captures_iter(text))
         }
 
+        /// shortcut: no deadline inside a search, needed only if this backend is shipped
+        pub fn captures_iter_until<'r, 't>(
+            &'r self,
+            text: &'t str,
+            _: Option<std::time::Instant>,
+        ) -> CaptureMatches<'r, 't> {
+            self.captures_iter(text)
+        }
+
         pub fn find_iter<'r, 't>(&'r self, text: &'t str) -> Matches<'r, 't> {
             Matches(self.regex.find_iter(text))
         }
@@ -214,13 +233,43 @@ mod regex_impl_fancy {
 #[allow(dead_code)]
 mod regex_impl_onig {
     use std::error::Error;
+    use std::time::Instant;
 
-    pub struct CaptureMatches<'r, 't>(onig::FindCaptures<'r, 't>, &'t str);
+    /// Steps back in one search. The limit of Oniguruma, 100 times as high, let the
+    /// segmentation of an open parenthesis run for seconds and then failed.
+    const RETRY_LIMIT: u32 = 100_000;
+
+    /// How far a match can see. The steps forward have no limit of their own, so on a text
+    /// of 30,000 characters one search could run for seconds. Only a pair of parentheses or
+    /// quotes with more than this between them is read in another way.
+    const REACH: usize = 4096;
+
+    fn limits() -> onig::MatchParam {
+        let mut limits = onig::MatchParam::default();
+        limits.set_retry_limit_in_match(RETRY_LIMIT);
+        // Safety: `limits` owns the parameters it points to
+        unsafe {
+            onig_sys::onig_set_retry_limit_in_search_of_match_param(
+                limits.as_raw(),
+                RETRY_LIMIT.into(),
+            );
+        }
+        limits
+    }
+
+    /// Goes over the matches as `onig::FindCaptures` does.
+    pub struct CaptureMatches<'r, 't> {
+        regex: &'r Regex,
+        text: &'t str,
+        last_end: usize,
+        last_match_end: Option<usize>,
+        deadline: Option<Instant>,
+    }
 
     #[derive(Debug)]
-    pub struct Captures<'t>(onig::Captures<'t>, &'t str);
+    pub struct Captures<'t>(onig::Region, &'t str);
 
-    pub struct Matches<'r, 't>(onig::FindMatches<'r, 't>, &'t str);
+    pub struct Matches<'r, 't>(CaptureMatches<'r, 't>);
 
     #[derive(Debug)]
     pub struct Match<'t> {
@@ -246,19 +295,12 @@ mod regex_impl_onig {
     impl<'t> Captures<'t> {
         pub fn get(&self, index: usize) -> Option<Match<'t>> {
             let (start, end) = self.0.pos(index)?;
-            let text = self.0.at(index)?;
 
-            Some(Match { text, start, end })
+            Some(Match { text: &self.1[start..end], start, end })
         }
 
         pub fn iter(&'t self) -> impl Iterator<Item = Option<Match<'t>>> {
-            self.0.iter_pos().map(move |mat| {
-                mat.map(|(start, end)| Match {
-                    text: &self.1[start..end],
-                    start,
-                    end,
-                })
-            })
+            (0..self.len()).map(move |i| self.get(i))
         }
 
         pub fn is_empty(&self) -> bool {
@@ -274,7 +316,20 @@ mod regex_impl_onig {
         type Item = Captures<'t>;
 
         fn next(&mut self) -> Option<Self::Item> {
-            self.0.next().map(|x| Captures(x, self.1))
+            while self.last_end <= self.text.len() {
+                let captures = self.regex.captures_from(self.text, self.last_end, self.deadline)?;
+                let (start, end) = captures.0.pos(0)?;
+                // an empty match right after the last one would repeat forever
+                if start == end && self.last_match_end == Some(end) {
+                    let next = self.text[self.last_end..].chars().next();
+                    self.last_end += next.map_or(1, char::len_utf8);
+                    continue;
+                }
+                self.last_end = end;
+                self.last_match_end = Some(end);
+                return Some(captures);
+            }
+            None
         }
     }
 
@@ -282,11 +337,7 @@ mod regex_impl_onig {
         type Item = Match<'t>;
 
         fn next(&mut self) -> Option<Self::Item> {
-            self.0.next().map(|(start, end)| Match {
-                text: &self.1[start..end],
-                start,
-                end,
-            })
+            self.0.next()?.get(0)
         }
     }
 
@@ -319,16 +370,80 @@ mod regex_impl_onig {
             Ok(Regex { regex })
         }
 
+        /// The first match that starts at byte `from` or later, if it is found before the
+        /// deadline. A match sees `REACH` bytes after its start at least, and not much more.
+        /// Where a pattern takes too many steps from one start, that start is no match and
+        /// the search goes on with the next one. (The calls of `onig` without match
+        /// parameters panic instead.)
+        fn captures_from<'t>(
+            &self,
+            text: &'t str,
+            from: usize,
+            deadline: Option<Instant>,
+        ) -> Option<Captures<'t>> {
+            const OPTIONS: onig::SearchOptions = onig::SearchOptions::SEARCH_OPTION_NONE;
+            let is_over = || deadline.map_or(false, |deadline| Instant::now() >= deadline);
+            // `at`, or the start of the next character
+            let boundary = |at: usize| (at..text.len()).find(|at| text.is_char_boundary(*at)).unwrap_or(text.len());
+
+            let mut region = onig::Region::new();
+            let mut start = from;
+            while !is_over() {
+                let end = boundary(start + 2 * REACH);
+                // the starts after this one do not see enough yet
+                let last = if end == text.len() { end } else { boundary(start + REACH) };
+                // The text itself is cut: a search with a range that ends before the text
+                // also takes that for the end of what a match sees.
+                let part = &text[..end];
+                match self.regex.search_with_param(part, start, end, OPTIONS, Some(&mut region), limits()) {
+                    Ok(Some(at)) if at <= last => return Some(Captures(region, text)),
+                    Ok(_) => {}
+                    // the limit counts for all the starts together: try them one by one
+                    Err(_) => {
+                        let starts = (start..=last).filter(|at| text.is_char_boundary(*at));
+                        for at in starts.take_while(|_| !is_over()) {
+                            let part = &text[..boundary(at + REACH)];
+                            let found =
+                                self.regex.match_with_param(part, at, OPTIONS, Some(&mut region), limits());
+                            if let Ok(Some(_)) = found {
+                                return Some(Captures(region, text));
+                            }
+                        }
+                    }
+                }
+                if end == text.len() {
+                    return None;
+                }
+                start = last;
+            }
+            None
+        }
+
         pub fn is_match(&self, text: &str) -> bool {
-            self.regex.is_match(text)
+            let length = self.regex.match_with_param(
+                text,
+                0,
+                onig::SearchOptions::SEARCH_OPTION_WHOLE_STRING,
+                None,
+                limits(),
+            );
+            length.ok().flatten() == Some(text.len())
         }
 
         pub fn captures_iter<'r, 't>(&'r self, text: &'t str) -> CaptureMatches<'r, 't> {
-            CaptureMatches(self.regex.captures_iter(text), text)
+            self.captures_iter_until(text, None)
+        }
+
+        pub fn captures_iter_until<'r, 't>(
+            &'r self,
+            text: &'t str,
+            deadline: Option<Instant>,
+        ) -> CaptureMatches<'r, 't> {
+            CaptureMatches { regex: self, text, last_end: 0, last_match_end: None, deadline }
         }
 
         pub fn find_iter<'r, 't>(&'r self, text: &'t str) -> Matches<'r, 't> {
-            Matches(self.regex.find_iter(text), text)
+            Matches(self.captures_iter(text))
         }
 
         pub fn captures_len(&self) -> usize {
@@ -336,19 +451,28 @@ mod regex_impl_onig {
         }
 
         pub fn captures<'t>(&self, text: &'t str) -> Option<Captures<'t>> {
-            self.regex.captures(text).map(|x| Captures(x, text))
+            self.captures_from(text, 0, None)
         }
 
         pub fn replace_all(&self, text: &str, replacement: &str) -> String {
-            self.regex.replace_all(&text, |caps: &onig::Captures| {
+            let mut out = String::with_capacity(text.len());
+            let mut copied = 0;
+            for captures in self.captures_iter(text) {
+                let (start, end) = match captures.0.pos(0) {
+                    Some(whole) => whole,
+                    None => break,
+                };
                 let mut replacement = replacement.to_owned();
-
-                for i in 1..caps.len() {
-                    replacement = replacement.replace(&format!("${}", i), caps.at(i).unwrap_or(""));
+                for i in 1..captures.len() {
+                    let group = captures.get(i).map_or("", |group| group.as_str());
+                    replacement = replacement.replace(&format!("${}", i), group);
                 }
-
-                replacement
-            })
+                out.push_str(&text[copied..start]);
+                out.push_str(&replacement);
+                copied = end;
+            }
+            out.push_str(&text[copied..]);
+            out
         }
     }
 }
@@ -436,6 +560,14 @@ mod regex_impl_all {
             self.fancy_regex.captures_iter(text)
         }
 
+        pub fn captures_iter_until<'r, 't>(
+            &'r self,
+            text: &'t str,
+            _: Option<std::time::Instant>,
+        ) -> CaptureMatches<'r, 't> {
+            self.captures_iter(text)
+        }
+
         pub fn find_iter<'r, 't>(&'r self, text: &'t str) -> Matches<'r, 't> {
             assert!(
                 self.fancy_regex
@@ -499,5 +631,77 @@ cfg_if::cfg_if! {
         use regex_impl_onig as regex_impl;
     } else {
         use regex_impl_fancy as regex_impl;
+    }
+}
+
+#[cfg(all(test, feature = "regex-onig", not(feature = "regex-all-test")))]
+mod tests {
+    use super::Regex;
+
+    #[test]
+    fn a_start_over_the_retry_limit_is_no_match() {
+        let regex = Regex::new("(a*)*b".into());
+        let text = "a".repeat(40);
+        assert!(!regex.is_match(&text));
+        assert!(regex.captures(&text).is_none());
+        assert_eq!(regex.captures_iter(&text).count(), 0);
+        assert_eq!(regex.find_iter(&text).count(), 0);
+        assert_eq!(regex.replace_all(&text, "x"), text);
+        // the matches before and after the failure stay
+        let around = format!("ab {} é b", text);
+        assert_eq!(regex.find_iter(&around).count(), 2);
+    }
+
+    #[test]
+    fn matches_and_replacements() {
+        let spans = |regex: &str, text: &str| -> Vec<_> {
+            Regex::new(regex.into()).find_iter(text).map(|m| (m.start(), m.end())).collect()
+        };
+        assert_eq!(spans(r"\d*", "a1b2"), [(0, 0), (1, 2), (3, 4)]);
+        assert_eq!(spans(r"b|(?=,)", "ñb,ñ"), [(2, 3)]);
+        assert_eq!(spans("", "ñ😀"), [(0, 0), (2, 2), (6, 6)]);
+        assert_eq!(Regex::new("(é)(x)?".into()).replace_all("aéb", "$1$1-$2"), "aéé-b");
+    }
+
+    #[cfg(feature = "regex-onig")]
+    #[test]
+    fn a_long_text_gives_the_matches_of_its_paragraphs() {
+        let line = "El niño (que vino. ayer) dijo: ¿Qué? y se fue... luego, 25 h. Después\n";
+        let text = line.repeat(500);
+        for regex in [
+            r"(?=(?:\([^\)]*?[\.:][\s\u00A0])([^\)\r\n]*\)))",
+            r"(?=(?:\b\p{L}+[.:!?…]+\s)([¡¿]*\p{Lu}))",
+            r"(?=(?:\.\.\s+)(\p{Ll}))",
+            r"(?<=[ ])\p{Lu}\p{L}*",
+            r"\([\s\S]*?\)",
+            r"luego|(?i)QUE",
+            r".+",
+            r"\d+",
+            r"\bniño",
+        ] {
+            let regex = Regex::new(regex.into());
+            let spans = |text: &str| -> Vec<_> {
+                let groups = |c: super::Captures| -> Vec<_> {
+                    c.iter().map(|m| m.map(|m| (m.start(), m.end()))).collect()
+                };
+                regex.captures_iter(text).map(groups).collect()
+            };
+            // two lines, because some matches look at the next one
+            let first: Vec<_> = spans(&line.repeat(2)).into_iter().filter(|m| m[0].unwrap().0 < line.len()).collect();
+            assert!(!first.is_empty(), "{:?}", regex);
+            let found = spans(&text);
+            for (i, line_start) in (0..text.len()).step_by(line.len()).enumerate().take(499) {
+                let moved: Vec<Vec<_>> = first
+                    .iter()
+                    .map(|m| m.iter().map(|m| m.map(|(a, b)| (a + line_start, b + line_start))).collect())
+                    .collect();
+                assert_eq!(found[i * first.len()..(i + 1) * first.len()], moved[..], "{:?} {}", regex, i);
+            }
+        }
+        // after a start over the retry limit too
+        let text = format!("{} x{}y", "a".repeat(40), "x".repeat(2000));
+        let regex = Regex::new("(a*)*b|x+y".into());
+        let found: Vec<_> = regex.find_iter(&text).map(|m| (m.start(), m.end())).collect();
+        assert_eq!(found, [(41, text.len())]);
     }
 }

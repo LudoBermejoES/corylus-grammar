@@ -72,7 +72,9 @@ use thiserror::Error;
 #[cfg(feature = "compile")]
 pub mod compile;
 pub(crate) mod builtins;
+pub mod data_file;
 mod filter;
+pub mod protocol;
 pub mod rule;
 pub mod rules;
 mod segment;

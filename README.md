@@ -1,6 +1,6 @@
 # corylus-grammar
 
-Spanish and English grammar, spelling and style checker for the Corylus app. It runs LanguageTool's XML rules and
+Spanish and English grammar and style checker for the Corylus app, without spelling. It runs LanguageTool's XML rules and
 Rust ports of its Java rules, without Java or a network connection.
 
 ## Build the programs
@@ -43,15 +43,20 @@ the same bytes. If it fails, `storage/` stays as it was. `RAYON_NUM_THREADS` and
 `es.cgd` and `en.cgd` are the files to distribute. Their format is in `openspec/changes/first-engine/design.md`, "Data
 file". The `.bin` and `_speller_meta.txt` files hold the same data in parts, for the tests and the programs below.
 
-Try them, one text per line:
+`corylus-grammar`, the program that Corylus runs, needs no feature: `cargo build --release`. It reads one JSON object per
+line; the format is in `design.md`, "Protocol":
+
+```bash
+echo '{"id":"1","lang":"es","text":"No se quien eres.","timeLimitMs":3000}' | target/release/corylus-grammar --data storage/es.cgd
+```
+
+To see byte offsets, one text per line:
 
 ```bash
 echo "La casa es muy bonita, pero no se quien eres." | \
   target/release/check_server storage/es_tokenizer.bin storage/es_rules.bin es
 # {"hits":[["SE",31,33,["sé"]]],"i":0,"messages":["Si es del v. 'saber' o 'ser' se escribe con tilde."],"text":"La casa es muy bonita, pero no se quien eres."}
 ```
-
-The two numbers are byte offsets.
 
 ## Use it from Rust
 

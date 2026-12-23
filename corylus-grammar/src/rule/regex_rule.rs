@@ -7,6 +7,7 @@
 use crate::types::{Position, Span, Suggestion};
 use crate::utils::regex::Regex;
 use serde::{Deserialize, Serialize};
+use std::time::Instant;
 
 /// A rule-level regexp rule as compiled into the rules binary.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -56,9 +57,10 @@ pub enum ReplacePart {
 
 impl RegexRuleDef {
     /// Run the rule over a sentence text: one suggestion per regex match.
-    pub(crate) fn apply(&self, text: &str) -> Vec<Suggestion> {
+    /// The matches end at `deadline`.
+    pub(crate) fn apply(&self, text: &str, deadline: Option<Instant>) -> Vec<Suggestion> {
         let mut out = Vec::new();
-        for caps in self.regex.captures_iter(text) {
+        for caps in self.regex.captures_iter_until(text, deadline) {
             let whole = match caps.get(0) {
                 Some(m) => m,
                 None => continue,

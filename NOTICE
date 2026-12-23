@@ -24,7 +24,7 @@ LanguageTool
     - Java rules translated to Rust, among others in
       corylus-grammar/src/rule/filter_java.rs, rule/morfologik.rs,
       text_rules.rs and builtins.rs.
-    - Word lists in corylus-grammar/src/builtin_data, src/speller_data and
+    - Word lists in corylus-grammar/src/builtin_data and
       configs/en/det_*.txt.
     - Rules and dictionaries read at build time, which the data files (*.cgd)
       are compiled from. They are not in this repository.

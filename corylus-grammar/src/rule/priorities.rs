@@ -147,7 +147,6 @@ fn es_static(id: &str) -> Option<i32> {
         | "AGREEMENT_POSTPONED_ADJ" | "MULTI_ADJ" => -30,
         "SUBJUNTIVO_INCORRECTO" | "COMMA_SINO" | "COMMA_SINO2" | "VOSEO" => -40,
         "REPETITIONS_STYLE" => -50,
-        "MORFOLOGIK_RULE_ES" => -100,
         "PHRASE_REPETITION" | "SPANISH_WORD_REPEAT_RULE" => -150,
         "UPPERCASE_SENTENCE_START" => -200,
         "ES_QUESTION_MARK" => -250,
@@ -193,7 +192,8 @@ fn rule_priority(lang: Option<&str>, id: &str) -> i32 {
             if id.starts_with("CONFUSION_RULE") {
                 return -20;
             }
-            if id.starts_with("MORFOLOGIK_RULE_EN") {
+            // LT finds these with its speller, which has this priority
+            if id.starts_with("EN_US_VARIANT") || id.starts_with("EN_GB_VARIANT") {
                 return -10;
             }
             if id.starts_with("EN_US_SIMPLE_REPLACE") {

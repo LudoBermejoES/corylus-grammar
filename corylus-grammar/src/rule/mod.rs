@@ -4,7 +4,10 @@ use crate::types::*;
 use crate::{
     filter::{Filter, Filterable},
     tokenizer::Tokenizer,
-    utils,
+    utils::{
+        self,
+        clock::{Clock, ENDLESS},
+    },
 };
 use itertools::Itertools;
 use log::{error, info, warn};
@@ -163,6 +166,10 @@ impl DisambiguationRule {
         let mut all_spans = Vec::new();
 
         for graph in self.engine.get_matches(sentence, Usage::Disambiguation) {
+            if sentence.clock().over() {
+                break;
+            }
+
             if let Some(unification) = &self.unification {
                 if !unification.keep(&graph, sentence) {
                     continue;
@@ -192,10 +199,14 @@ impl DisambiguationRule {
         Changes(all_spans)
     }
 
-    pub(crate) fn change<'t>(&'t self, sentence: &mut IncompleteSentence<'t>, changes: Changes) {
+    pub(crate) fn change<'t>(&'t self, sentence: &mut IncompleteSentence<'t>, changes: Changes, clock: &Clock) {
         log::info!("applying {}", self.id);
 
         for spans in changes.0 {
+            if clock.over() {
+                break;
+            }
+
             let mut groups = Vec::new();
             let mut refs = sentence.iter_mut().collect::<Vec<_>>();
 
@@ -264,7 +275,7 @@ impl DisambiguationRule {
             let mut sentence_after = sentence_before.clone();
 
             if !changes.is_empty() {
-                self.change(&mut sentence_after, changes);
+                self.change(&mut sentence_after, changes, &ENDLESS);
             }
 
             info!("Tokens: {:#?}", sentence_before);
@@ -345,7 +356,7 @@ impl<'a, 't> Iterator for Suggestions<'a, 't> {
         let (start, end) = (self.rule.start, self.rule.end);
         let last = &mut self.last;
 
-        self.matches.find_map(|graph| {
+        self.matches.by_ref().take_while(|_| !sentence.clock().over()).find_map(|graph| {
             if let Some(unification) = &rule.unification {
                 if !unification.keep(&graph, sentence) {
                     return None;

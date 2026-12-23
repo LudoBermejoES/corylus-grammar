@@ -2,6 +2,7 @@
 //! gets no argument of its own, so it lives in a thread-local while the load runs.
 
 use crate::Error;
+use bincode::Options;
 use fs_err::File;
 use memmap2::Mmap;
 use serde::de::DeserializeOwned;
@@ -58,6 +59,14 @@ pub(crate) fn from_path<T: DeserializeOwned>(path: &Path) -> Result<T, Error> {
     let map = Arc::new(unsafe { Mmap::map(file.file())? });
     let _guard = enter(Some(map.clone()));
     Ok(bincode::deserialize(&map[..])?)
+}
+
+/// Deserializes the bytes of `map` from `start` to its end, like [from_path].
+pub(crate) fn from_map<T: DeserializeOwned>(map: Arc<Mmap>, start: usize) -> Result<T, Error> {
+    let _guard = enter(Some(map.clone()));
+    // as `bincode::deserialize`, but bytes left at the end are an error
+    let options = bincode::DefaultOptions::new().with_fixint_encoding();
+    Ok(options.deserialize(&map[start..])?)
 }
 
 /// Deserializes from a stream; everything is owned.

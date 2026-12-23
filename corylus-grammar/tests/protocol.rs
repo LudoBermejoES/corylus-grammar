@@ -1,0 +1,185 @@
+//! Runs the program `corylus-grammar` with the data files of storage/.
+
+use serde_json::{json, Value};
+use std::{
+    io::{BufRead, BufReader, Read, Write},
+    process::{Command, Output, Stdio},
+};
+
+const STORAGE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../storage");
+
+fn program() -> Command {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_corylus-grammar"));
+    command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    command
+}
+
+/// The output for `input` with the data file of `lang`, if it is built.
+fn session(lang: &str, input: String) -> Option<Output> {
+    let path = format!("{}/{}.cgd", STORAGE, lang);
+    if !std::path::Path::new(&path).exists() {
+        eprintln!("SKIPPED: no {}", path);
+        return None;
+    }
+    let mut child = program().arg("--data").arg(path).spawn().unwrap();
+    let mut stdin = child.stdin.take().unwrap();
+    // from a thread, because the program answers while it reads
+    let writer = std::thread::spawn(move || stdin.write_all(input.as_bytes()));
+    let output = child.wait_with_output().unwrap();
+    writer.join().unwrap().unwrap();
+    Some(output)
+}
+
+fn lines(output: &Output) -> Vec<Value> {
+    let out = std::str::from_utf8(&output.stdout).unwrap();
+    out.lines().map(|line| serde_json::from_str(line).unwrap()).collect()
+}
+
+fn request(id: usize, lang: &str, text: &str) -> String {
+    json!({"id": id.to_string(), "lang": lang, "text": text, "timeLimitMs": 3000}).to_string() + "\n"
+}
+
+#[test]
+fn the_example_session_runs_as_written() {
+    let design = include_str!("../../openspec/changes/first-engine/design.md");
+    let example = design.split("### Example session").nth(1).unwrap();
+    let example: Vec<_> = example.split("\n## ").next().unwrap().lines().collect();
+    let side = |mark: &str| -> String {
+        let lines = example.iter().filter_map(|line| line.strip_prefix(mark));
+        lines.filter(|line| !line.starts_with('(')).map(|line| format!("{}\n", line)).collect()
+    };
+    let expected = side("    < ");
+    assert_eq!(expected.lines().count(), 4);
+    if let Some(output) = session("es", side("    > ")) {
+        assert_eq!(String::from_utf8(output.stdout).unwrap(), expected);
+        assert!(output.stderr.is_empty());
+        assert_eq!(output.status.code(), Some(0));
+    }
+}
+
+#[test]
+fn the_arguments_are_a_data_file_or_the_version() {
+    let run = |args: &[&str]| program().args(args).output().unwrap();
+    let version = run(&["--version"]);
+    assert_eq!(version.stdout, b"corylus-grammar 0.1.0 protocol 1 format 1\n");
+    assert_eq!(version.status.code(), Some(0));
+
+    for args in [&[][..], &["--data"], &["--data", "a", "b"], &["--version", "x"], &["es.cgd"]] {
+        let output = run(args);
+        assert_eq!(output.status.code(), Some(2), "{:?}", args);
+        assert!(output.stdout.is_empty() && output.stderr.starts_with(b"usage: "), "{:?}", args);
+    }
+
+    let not_data = concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml");
+    for (path, code) in [("none.cgd", "no_data"), (not_data, "bad_data")] {
+        let output = run(&["--data", path]);
+        let answers = lines(&output);
+        assert_eq!(answers.len(), 1);
+        assert_eq!((&answers[0]["id"], &answers[0]["code"]), (&Value::Null, &json!(code)));
+        assert_eq!(output.status.code(), Some(2));
+    }
+}
+
+#[test]
+fn a_match_moves_with_what_is_before_it() {
+    for (lang, text) in [("es", "Vino dado a que era tarde."), ("en", "She was not been here since Monday.")] {
+        let before = ["", "😀 ", "e\u{301} ", "👨‍👩‍👧 "];
+        let input = before.iter().enumerate().map(|(i, x)| request(i, lang, &format!("{}{}", x, text)));
+        let answers = match session(lang, input.collect()) {
+            Some(output) => lines(&output),
+            None => continue,
+        };
+        // the same words, whatever another rule says of the signs before
+        let spans = |answer: &Value, rule: &Value| -> Vec<(u64, u64)> {
+            let matches = answer["matches"].as_array().unwrap().iter().filter(|m| m["rule"] == *rule);
+            matches.map(|m| (m["start"].as_u64().unwrap(), m["end"].as_u64().unwrap())).collect()
+        };
+        let rule = &answers[1]["matches"][0]["rule"];
+        let (start, end) = spans(&answers[1], rule)[0];
+        for (answer, before) in answers[1..].iter().zip(&before) {
+            let moved = before.encode_utf16().count() as u64;
+            assert_eq!(spans(answer, rule), [(start + moved, end + moved)], "{} {:?}", lang, before);
+        }
+    }
+}
+
+#[test]
+fn unusual_texts_get_a_result_and_two_runs_the_same_bytes() {
+    let long = |unit: &str| unit.repeat(20_000 / unit.len());
+    let texts = [
+        String::new(),
+        " ".into(),
+        "\n\n\n".into(),
+        "\0".into(),
+        "a\0b".into(),
+        "😀".into(),
+        "😀😀 👨‍👩‍👧 🇪🇸".into(),
+        "\u{301}\u{301}".into(),
+        "e\u{301}l e\u{301}l".into(),
+        "Uno.\r\nDos.\r\n\r\nTres.".into(),
+        "مرحبا بالعالم. كيف حالك؟".into(),
+        "你好,世界。今天天气很好。".into(),
+        "\u{202e}atrás\u{202c}".into(),
+        "\u{feff}Hola.".into(),
+        "\u{a0}\u{2028}\u{2029}\u{200b}".into(),
+        "...".into(),
+        "¿?¡!".into(),
+        "\"«“”»'’".into(),
+        "((((".into(),
+        "İstanbul ŉ ß ǆ".into(),
+        "\u{10ffff}\u{fffd}".into(),
+        "99999999999999999999/99/99999".into(),
+        long("a"),
+        long("(a "),
+    ];
+    for lang in ["es", "en"] {
+        let input: String = texts.iter().enumerate().map(|(i, text)| request(i, lang, text)).collect();
+        let output = match session(lang, input.clone()) {
+            Some(output) => output,
+            None => continue,
+        };
+        let answers = lines(&output);
+        assert_eq!(answers.len(), texts.len() + 1);
+        for (i, answer) in answers[1..].iter().enumerate() {
+            assert_eq!((&answer["type"], &answer["id"]), (&json!("result"), &json!(i.to_string())), "{}", answer);
+        }
+        assert_eq!(answers[1]["matches"], json!([]));
+        assert_eq!(output.status.code(), Some(0));
+
+        // the last text can be cut by the time limit
+        let short: String = input.lines().take(texts.len() - 1).map(|line| format!("{}\n", line)).collect();
+        let (one, two) = (session(lang, short.clone()).unwrap(), session(lang, short).unwrap());
+        assert_eq!(one.stdout, two.stdout);
+    }
+}
+
+#[test]
+fn the_text_is_not_in_the_log() {
+    let secret = "Xylofonte secreto dado a que era tarde (";
+    let bad = format!("{}\n{{\"id\":\"1\",\"text\":\"{}\n", secret, secret);
+    if let Some(output) = session("es", bad + &request(1, "es", secret) + &request(2, secret, secret)) {
+        assert_eq!(lines(&output).len(), 5);
+        assert!(output.stderr.is_empty());
+        let answers = String::from_utf8(output.stdout).unwrap();
+        assert!(!answers.contains("Xylofonte"));
+    }
+}
+
+#[test]
+fn an_output_that_closes_ends_the_program() {
+    let path = format!("{}/en.cgd", STORAGE);
+    if !std::path::Path::new(&path).exists() {
+        eprintln!("SKIPPED: no {}", path);
+        return;
+    }
+    let mut child = program().arg("--data").arg(path).spawn().unwrap();
+    let mut stdout = BufReader::new(child.stdout.take().unwrap());
+    stdout.read_line(&mut String::new()).unwrap();
+    drop(stdout);
+    let mut stdin = child.stdin.take().unwrap();
+    stdin.write_all(request(1, "en", "Hi.").as_bytes()).unwrap();
+    assert_eq!(child.wait().unwrap().code(), Some(1));
+    let mut log = String::new();
+    child.stderr.take().unwrap().read_to_string(&mut log).unwrap();
+    assert!(log.is_empty(), "{}", log);
+}

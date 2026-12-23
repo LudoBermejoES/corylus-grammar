@@ -33,11 +33,8 @@ Paths are inside `corylus-grammar/`.
 |---|---|---|
 | `src/builtin_data/en/`: `coherency.txt`, `compounds.txt`, `det_a.txt`, `det_an.txt`, `diacritics.txt`, `en-US-GB.txt`, `specific_case.txt`, `wrong_word_in_context.txt`; `replace_us.txt` (`en-US/replace.txt` in the zip) | LanguageTool, identical to the zip | LGPL; `diacritics.txt` says "Based on After the Deadline", see "Open points" |
 | `src/builtin_data/es/`: `compounds.txt`, `wrong_word_in_context.txt` | LanguageTool, identical to the zip | LGPL |
-| `src/builtin_data/en/speller_curated.txt` | LanguageTool, from the code of `AbstractEnglishSpellerRule`, by its header | LGPL |
+| `src/builtin_data/en/en-US-only.txt` | words of `en-US-GB.txt` that the zip's `english-pos-dict.jar` lacks in `en_GB.dict` | LGPL 2.1, with the notices below |
 | `configs/en/det_a.txt`, `det_an.txt` | LanguageTool, a version with a few words less than the zip | LGPL |
-| `src/speller_data/es/ignore.txt`, `prohibit.txt`; `src/speller_data/en/prohibit_custom.txt`, `spelling_custom.txt` | LanguageTool, identical to the zip | LGPL |
-| `src/speller_data/es/spelling.txt`; `src/speller_data/en/ignore.txt`, `prohibit.txt`, `spelling.txt`, `spelling_en-US.txt` | LanguageTool, by their headers and contents, but not identical to the zip; the version is not recorded. 8 entries of `en/ignore.txt` and 23 of `en/spelling.txt` are nowhere in the zip | LGPL |
-| `src/speller_data/*/replace_words.txt` | words of LanguageTool's `replace*.txt` and `contractions.txt` | LGPL |
 
 ## Notices to keep
 

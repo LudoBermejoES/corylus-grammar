@@ -8,7 +8,11 @@ use crate::{
     rule::id::{Index, Selector},
     rule::MatchSentence,
     types::*,
-    utils::{parallelism::MaybeParallelRefIterator, regex::Regex},
+    utils::{
+        clock::{Clock, ENDLESS},
+        parallelism::MaybeParallelRefIterator,
+        regex::Regex,
+    },
     Error,
 };
 use serde::{Deserialize, Serialize};
@@ -275,6 +279,7 @@ pub struct IncompleteSentenceIter<'t> {
     tokenizer: &'t Tokenizer,
     index: usize,
     position: Position,
+    clock: &'t Clock,
 }
 
 impl<'t> Iterator for IncompleteSentenceIter<'t> {
@@ -298,7 +303,7 @@ impl<'t> Iterator for IncompleteSentenceIter<'t> {
 
         let sentence = self
             .tokenizer
-            .tokenize(&self.text[range.clone()])
+            .tokenize_until(&self.text[range.clone()], self.clock)
             .map(|x| x.rshift(self.position));
 
         self.position += Position {
@@ -409,22 +414,35 @@ impl Tokenizer {
 
     pub(crate) fn disambiguate_up_to_id<'t>(
         &'t self,
+        sentence: IncompleteSentence<'t>,
+        id: Option<&Index>,
+    ) -> IncompleteSentence<'t> {
+        self.disambiguate_until(sentence, id, &ENDLESS)
+    }
+
+    /// Incomplete when `clock` runs out.
+    fn disambiguate_until<'t>(
+        &'t self,
         mut sentence: IncompleteSentence<'t>,
         id: Option<&Index>,
+        clock: &Clock,
     ) -> IncompleteSentence<'t> {
         let n = id.map_or(self.rules.len(), |id| {
             self.rules.iter().position(|x| x.id == *id).unwrap()
         });
         let mut i = 0;
 
-        while i < n {
+        while i < n && !clock.over() {
             let complete_sentence = sentence.clone().into_sentence();
-            let match_sentence = MatchSentence::new(&complete_sentence);
+            let match_sentence = MatchSentence::with_clock(&complete_sentence, clock);
 
             let result = self.rules[i..n]
                 .maybe_par_iter()
                 .enumerate()
                 .filter_map(|(j, rule)| {
+                    if clock.over() {
+                        return None;
+                    }
                     let changes = rule.apply(&match_sentence);
                     if changes.is_empty() {
                         None
@@ -436,7 +454,7 @@ impl Tokenizer {
 
             if let Some((index, changes)) = result {
                 let before = sentence.clone();
-                self.rules[index].change(&mut sentence, changes);
+                self.rules[index].change(&mut sentence, changes, clock);
                 // LT adds readings in place, so an added one can lead to the next match
                 // of the same rule ("33 1 42")
                 let is_done = !matches!(self.rules[index].disambiguations, Disambiguation::Add(_))
@@ -459,6 +477,7 @@ impl Tokenizer {
     fn get_token_ranges<'t>(
         &self,
         text: &'t str,
+        clock: &Clock,
     ) -> impl ExactSizeIterator<Item = Range<usize>> + 't {
         let mut tokens = Vec::new();
 
@@ -563,7 +582,11 @@ impl Tokenizer {
         let mut joins = Vec::new();
 
         for regex in self.lang_options.extra_join_regexes.iter() {
-            for mat in regex.find_iter(text) {
+            for captures in regex.captures_iter_until(text, clock.deadline) {
+                let mat = match captures.get(0) {
+                    Some(mat) => mat,
+                    None => continue,
+                };
                 if !joined_mask[mat.start()..mat.end()].iter().any(|x| *x) {
                     joins.push(mat.start()..mat.end());
                     joined_mask[mat.start()..mat.end()]
@@ -614,22 +637,36 @@ impl Tokenizer {
     }
 
     pub(crate) fn tokenize<'t>(&'t self, sentence: &'t str) -> Option<IncompleteSentence<'t>> {
+        self.tokenize_until(sentence, &ENDLESS)
+    }
+
+    /// Incomplete when `clock` runs out.
+    fn tokenize_until<'t>(
+        &'t self,
+        sentence: &'t str,
+        clock: &Clock,
+    ) -> Option<IncompleteSentence<'t>> {
         if sentence.trim().is_empty() {
             return None;
         }
 
         let token_strs: Vec<_> = self
-            .get_token_ranges(sentence)
+            .get_token_ranges(sentence, clock)
             .filter(|range| !sentence[range.clone()].trim().is_empty())
             .collect();
         let n_token_strs = token_strs.len();
 
+        // bytes and characters before the current token
+        let mut counted = (0, 0);
         let mut tokens: Vec<_> = token_strs
             .into_iter()
             .enumerate()
+            .take_while(|(i, _)| !clock.over_at(*i))
             .map(|(i, range)| {
                 let byte_start = range.start;
-                let char_start = sentence[..byte_start].chars().count();
+                counted.1 += sentence[counted.0..byte_start].chars().count();
+                counted.0 = byte_start;
+                let char_start = counted.1;
 
                 let token_text = sentence[range].trim();
 
@@ -695,8 +732,12 @@ impl Tokenizer {
 
         let mut sentence = IncompleteSentence::new(tokens, sentence, &self.tagger);
 
+        if clock.over() {
+            return Some(sentence);
+        }
+
         if let Some(chunker) = &self.chunker {
-            chunker.apply(&mut sentence);
+            chunker.apply(&mut sentence, clock);
         }
 
         if let Some(multiword_tagger) = &self.multiword_tagger {
@@ -708,13 +749,35 @@ impl Tokenizer {
 
     /// Splits the text into sentences and tokenizes each sentence.
     pub fn sentencize<'t>(&'t self, text: &'t str) -> IncompleteSentenceIter<'t> {
+        self.sentencize_until(text, &ENDLESS)
+    }
+
+    fn sentencize_until<'t>(
+        &'t self,
+        text: &'t str,
+        clock: &'t Clock,
+    ) -> IncompleteSentenceIter<'t> {
         IncompleteSentenceIter {
             text,
-            splits: self.sentencizer.split_ranges(text),
+            splits: self.sentencizer.split_ranges(text, clock),
             tokenizer: &self,
             index: 0,
             position: Position::default(),
+            clock,
         }
+    }
+
+    /// Like [Tokenizer::pipe], but the sentences end when `clock` runs out: one that was
+    /// not finished is left out.
+    pub(crate) fn pipe_until<'t>(
+        &'t self,
+        text: &'t str,
+        clock: &'t Clock,
+    ) -> impl Iterator<Item = Sentence<'t>> {
+        self.sentencize_until(text, clock).map_while(move |sentence| {
+            let sentence = self.disambiguate_until(sentence, None, clock);
+            (!clock.over()).then(|| sentence.into_sentence())
+        })
     }
 
     /// Applies the entire tokenization pipeline including sentencization, tagging, chunking and disambiguation.
