@@ -16,6 +16,7 @@ The other 41 had been hidden by a removed match on the same words.
 
 **Mistakes.** `corylus-grammar/tests/errors/` has 30 sentences per language with one common mistake each. The engine finds 22 in
 Spanish and 23 in English, the same as LanguageTool 6.6 without spelling. They are not the sentences of the study, which
-were not kept, so its minimum of 24 and 20 does not apply to them. Pending, owner Ludo: accept 22 for Spanish.
+were not kept, so its minimum of 24 and 20 does not apply to them. Ludo accepted 22 for
+Spanish on 2026-12-24.
 
 **Step limit of the regexes.** No search reached it in these 36,210 sentences, nor in 144,184 words of novels.

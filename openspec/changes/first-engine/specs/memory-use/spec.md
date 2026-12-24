@@ -37,11 +37,11 @@ Loading a data file SHALL take at most 1 second on the measuring Mac. The study 
 - **THEN** it arrives within 1 second
 
 ### Requirement: Paragraph speed
-A paragraph of up to 1,000 characters SHALL be answered in at most 50 ms, and in 10 ms at the median. The study measured a median of 2.3 ms (es) and 4.3 ms (en), and a maximum of 6.6 ms (es) and 17 ms (en).
+A paragraph of up to 1,000 characters SHALL be answered in at most 50 ms, and at the median in 10 ms in Spanish and 20 ms in English. Engine 0.2.2 measured a median of 8 ms (es) and 15 ms (en), and a maximum of 31 ms (es) and 42 ms (en).
 
 #### Scenario: Paragraph
 - **WHEN** 1,000 paragraphs of 1,000 characters are checked one by one
-- **THEN** the median is at most 10 ms and the maximum at most 50 ms
+- **THEN** the median is at most 10 ms in Spanish and 20 ms in English, and the maximum at most 50 ms
 
 ### Requirement: Long text speed
 A 30,000-character text, split by paragraphs and checked one paragraph at a time, SHALL be answered in at most 2 seconds in each language. The study measured 0.9 to 1.4 s (es) and 1.2 s (en).

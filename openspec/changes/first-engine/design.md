@@ -275,8 +275,6 @@ None. The repository is new. Corylus gets the engine through its module (`own-gr
 
 ## Open Questions
 
-- **Owner: Ludo.** Median time per paragraph in English: 15 ms, over the 10 ms of the `memory-use` spec. Proposed: a limit
-  of 20 ms for English, which the writer does not notice, because Corylus waits for a pause in typing before it checks.
 - **Owner: Ludo.** Accept LGPL 2.1 or later for the whole program and data, with the source offered
   (licensing). Blocks the public release only.
 - **Owner: Ludo.** The [Abogado] points of the study: the separation as a separate program (mere

@@ -22,4 +22,4 @@ Without the laísmo rule, which Corylus hides by default, Spanish has 385 matche
 
 The books are over 90 years old: their accents ("á", "fué", "sólo") cause most of the Spanish matches, in both programs.
 
-Pending, owner Ludo: accept the Spanish excess of one match in 50,609 words.
+Ludo accepted the Spanish excess on 2026-12-24.
