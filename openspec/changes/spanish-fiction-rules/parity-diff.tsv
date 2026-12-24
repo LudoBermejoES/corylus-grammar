@@ -1,0 +1,49 @@
+rule	sentence, with the flagged words in [[ ]]
+ACCURATE_TYPOGRAPHY/GUION_LARGO/4	[[-]]Ahí tienes -murmuró dirigiéndose a su sobrina, que pasado el espasmo se había quedado como aturdida.
+ACCURATE_TYPOGRAPHY/GUION_LARGO/0	-Ahí tienes [[-]]murmuró dirigiéndose a su sobrina, que pasado el espasmo se había quedado como aturdida.
+ACCURATE_TYPOGRAPHY/GUION_LARGO/0	Esto [[-]]dicho de otra manera- es lo que hay.
+ACCURATE_TYPOGRAPHY/GUION_LARGO/1	Esto -dicho de otra manera[[-]] es lo que hay.
+ACCURATE_TYPOGRAPHY/GUION_LARGO/0	Que ya otros "vándalos desagradecidos" [[-]]como debo parecerle yo- la 'destrozarán' con su mejor voluntad dentro de otros dos lustros.
+ACCURATE_TYPOGRAPHY/GUION_LARGO/1	Que ya otros "vándalos desagradecidos" -como debo parecerle yo[[-]] la 'destrozarán' con su mejor voluntad dentro de otros dos lustros.
+ACCURATE_TYPOGRAPHY/GUION_LARGO/0	Explore nuestro hermoso planeta hogar [[–]]único en nuestro sistema solar- a través de los enlaces de esta sección.
+ACCURATE_TYPOGRAPHY/GUION_LARGO/1	Explore nuestro hermoso planeta hogar –único en nuestro sistema solar[[-]] a través de los enlaces de esta sección.
+ACCURATE_TYPOGRAPHY/GUION_LARGO/0	intentan brindar [[-]]haciendo una analogía en potencia- las posibilidades que ocultan
+ACCURATE_TYPOGRAPHY/GUION_LARGO/1	intentan brindar -haciendo una analogía en potencia[[-]] las posibilidades que ocultan
+ACCURATE_TYPOGRAPHY/GUION_LARGO/0	Lo más barato [[-]]e ideal- es operar a un paciente y que no le pase nada
+ACCURATE_TYPOGRAPHY/GUION_LARGO/1	Lo más barato -e ideal[[-]] es operar a un paciente y que no le pase nada
+ACCURATE_TYPOGRAPHY/GUION_LARGO/0	El costo de la inscripción [[–]]incluye el chip- es de $160.
+ACCURATE_TYPOGRAPHY/GUION_LARGO/1	El costo de la inscripción –incluye el chip[[-]] es de $160.
+ACCURATE_TYPOGRAPHY/GUION_LARGO/1	Marina[[-]] me ha gustado mucho.
+ACCURATE_TYPOGRAPHY/GUION_LARGO/0	Se forma con el sufijo [[-]]ano.
+ACCURATE_TYPOGRAPHY/GUION_LARGO/0	Esto [[-]]ano 2000- era importante.
+ACCURATE_TYPOGRAPHY/GUION_LARGO/1	Esto -ano 2000[[-]] era importante.
+ACCURATE_TYPOGRAPHY/GUION_LARGO/0	Con la terminación [[-]]ero.
+ACCURATE_TYPOGRAPHY/GUION_LARGO/3	«Hypertext Transfer Protocol [[--]] HTTP/1.0»
+ACCURATE_TYPOGRAPHY/GUION_LARGO/1	4.[[-]] Ya que no se encontraron las causas, seguimos igual
+ACCURATE_TYPOGRAPHY/GUION_LARGO/3	[[--]] Contrariamente allí no pasó nada.
+ACCURATE_TYPOGRAPHY/GUION_LARGO/0	Igualmente [[-]]dijo él.
+ACCURATE_TYPOGRAPHY/GUION_LARGO/1	5.[[-]] Casos especiales: plurales irregulares
+ACCURATE_TYPOGRAPHY/GUION_LARGO/1	3200 a.C.[[–]] 1600 a.C.
+ACCURATE_TYPOGRAPHY/GUION_LARGO/1	3200 a. C.[[–]] 1600 a. C.
+ACCURATE_TYPOGRAPHY/GUION_LARGO/4	[[-]]> Punto 1
+ACCURATE_TYPOGRAPHY/GUION_LARGO/1	A <[[-]] B
+ACCURATE_TYPOGRAPHY/GUION_LARGO/4	[[-]]128 < -127 < -126
+ACCURATE_TYPOGRAPHY/GUION_LARGO/0	Ven [[-]]dijo.
+ACCURATE_TYPOGRAPHY/GUION_LARGO/0	Ven [[–]]dijo.
+ACCURATE_TYPOGRAPHY/GUION_LARGO/0	Ven [[‒]]dijo.
+ACCURATE_TYPOGRAPHY/GUION_LARGO/0	Se alteró mucho [[-]]¿no?-, y después se fue.
+ACCURATE_TYPOGRAPHY/GUION_LARGO/2	Se alteró mucho -¿no?[[-]], y después se fue.
+ACCURATE_TYPOGRAPHY/GUION_LARGO/0	Correspondió a Yoel Finol [[–]]medalla de bronce en Río 2016–, quien se impuso ante el cubano Yosbany Veitía.
+ACCURATE_TYPOGRAPHY/GUION_LARGO/2	Correspondió a Yoel Finol –medalla de bronce en Río 2016[[–]], quien se impuso ante el cubano Yosbany Veitía.
+ACCURATE_TYPOGRAPHY/GUION_LARGO/1	dijo entonces[[-]] ven.
+ACCURATE_TYPOGRAPHY/GUION_LARGO/0	LOS COMENTARISTAS DEPORTIVOS [[-]]QUE CASI SIEMPRE SON DE ESPN Y MEXICANOS- LUEGO
+ACCURATE_TYPOGRAPHY/GUION_LARGO/1	LOS COMENTARISTAS DEPORTIVOS -QUE CASI SIEMPRE SON DE ESPN Y MEXICANOS[[-]] LUEGO
+ACCURATE_TYPOGRAPHY/GUION_LARGO/0	Correspondió a Yoel Finol [[–]]medalla de bronce en Río 2016– quien se impuso ante el cubano Yosbany Veitía.
+ACCURATE_TYPOGRAPHY/GUION_LARGO/1	Correspondió a Yoel Finol –medalla de bronce en Río 2016[[–]] quien se impuso ante el cubano Yosbany Veitía.
+ACCURATE_TYPOGRAPHY/GUION_LARGO/2	dijo[[-]], ven.
+ACCURATE_TYPOGRAPHY/GUION_LARGO/3	[[--]]
+ACCURATE_TYPOGRAPHY/GUION_LARGO/4	[[-]]¿Perdón?
+ACCURATE_TYPOGRAPHY/GUION_LARGO/4	[[-]]"Dime qué pasó".
+ACCURATE_TYPOGRAPHY/GUION_LARGO/4	[[-]]“Gran calidad”
+ACCURATE_TYPOGRAPHY/GUION_LARGO/4	[[-]]'Dime qué pasó'.
+ACCURATE_TYPOGRAPHY/GUION_LARGO/4	[[–]]Robert Downey Jr.–

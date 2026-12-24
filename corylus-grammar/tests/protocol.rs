@@ -61,7 +61,7 @@ fn the_example_session_runs_as_written() {
 fn the_arguments_are_a_data_file_or_the_version() {
     let run = |args: &[&str]| program().args(args).output().unwrap();
     let version = run(&["--version"]);
-    assert_eq!(version.stdout, b"corylus-grammar 0.1.0 protocol 1 format 1\n");
+    assert_eq!(version.stdout, b"corylus-grammar 0.2.0 protocol 1 format 1\n");
     assert_eq!(version.status.code(), Some(0));
 
     for args in [&[][..], &["--data"], &["--data", "a", "b"], &["--version", "x"], &["es.cgd"]] {
@@ -182,4 +182,83 @@ fn an_output_that_closes_ends_the_program() {
     let mut log = String::new();
     child.stderr.take().unwrap().read_to_string(&mut log).unwrap();
     assert!(log.is_empty(), "{}", log);
+}
+
+/// The scenarios of openspec/changes/spanish-fiction-rules, with the position of the words given
+/// as the words themselves: only the alerts of the own rules and of the dialogue dash.
+#[test]
+fn spanish_fiction_rules_flag_what_the_spec_says() {
+    let (dash, dialogue) = ("ACCURATE_TYPOGRAPHY", "CORYLUS_DIALOGUE");
+    let (redundancy, pronouns) = ("CORYLUS_REDUNDANCY", "CORYLUS_PRONOUNS");
+    // text, then category, start, flagged words and corrections of each alert
+    let cases: &[(&str, &[(&str, u64, &str, &[&str])])] = &[
+        ("-Hola -dijo Ana.", &[(dash, 0, "-", &["—"]), (dash, 6, "-", &["—"])]),
+        ("–Hola –dijo Ana.", &[(dash, 0, "–", &["—"]), (dash, 6, "–", &["—"])]),
+        ("— Hola —dijo Ana.", &[(dialogue, 0, "— Hola", &["—Hola"])]),
+        ("—Hola - dijo Ana.", &[(dialogue, 6, "- dijo", &["—dijo"])]),
+        ("—Hola —Dijo Ana.", &[(dialogue, 7, "Dijo", &["dijo"])]),
+        ("—¿Vienes? —Preguntó Leo.", &[(dialogue, 11, "Preguntó", &["preguntó"])]),
+        ("—¡Vete! —Gritó Ana.", &[(dialogue, 9, "Gritó", &["gritó"])]),
+        ("—Es tarde... —Murmuró Leo.", &[(dialogue, 14, "Murmuró", &["murmuró"])]),
+        // the line of another speaker, or a sentence that is over
+        ("—¿Vienes?\n—Contesté ayer.", &[]),
+        ("—¿Vienes? —Preguntó Leo.\n—No sé.", &[(dialogue, 11, "Preguntó", &["preguntó"])]),
+        ("—No sé\n—Contesté ayer.", &[]),
+        ("—Es tarde...\n—Contesté ayer.", &[]),
+        ("—Me voy. —Contesté ayer.", &[]),
+        ("—¿Vienes? —dijo Ana—. Es tarde.", &[]),
+        ("-Leche", &[(dash, 0, "-", &["—"])]),
+        ("- Leche", &[]),
+        ("Subió arriba para buscar el abrigo.", &[(redundancy, 0, "Subió arriba", &["Subió"])]),
+        ("Bajarán abajo.", &[(redundancy, 0, "Bajarán abajo", &["Bajarán"])]),
+        ("Que entren adentro.", &[(redundancy, 4, "entren adentro", &["entren"])]),
+        ("Había salido afuera.", &[(redundancy, 6, "salido afuera", &["salido"])]),
+        ("Volvió a repetir la misma historia.", &[(redundancy, 0, "Volvió a repetir", &["Repitió"])]),
+        ("Subió arriba del todo.", &[]),
+        ("La dije que viniera pronto.", &[(pronouns, 0, "La", &["Le"])]),
+        ("Los dije que cerraran.", &[(pronouns, 0, "Los", &["Les"])]),
+        ("Lo preguntaré si hace falta.", &[]),
+        ("Las ordenes que tenía eran claras.", &[]),
+        ("LA SUPLICA que hizo no sirvió.", &[]),
+        ("A los niños les vieron ayer.", &[(pronouns, 12, "les", &["los", "las"])]),
+        ("Lloraban al hijo que les mataron.", &[]),
+        ("La verdad la dije yo.", &[]),
+        ("A Pedro le vieron ayer.", &[]),
+    ];
+    let input = cases.iter().enumerate().map(|(i, (text, _))| request(i, "es", text)).collect();
+    let answers = match session("es", input) {
+        Some(output) => lines(&output),
+        None => return,
+    };
+    for ((text, expected), answer) in cases.iter().zip(&answers[1..]) {
+        let own = answer["matches"].as_array().unwrap().iter().filter(|m| {
+            let rule = m["rule"].as_str().unwrap();
+            rule.starts_with("CORYLUS_") || rule.contains("/GUION_LARGO/")
+        });
+        let found: Vec<_> = own.map(|m| json!([m["category"], m["start"], m["end"], m["replacements"]])).collect();
+        let expected: Vec<_> = expected
+            .iter()
+            .map(|(category, start, words, to)| json!([category, start, start + words.encode_utf16().count() as u64, to]))
+            .collect();
+        assert_eq!(found, expected, "{}", text);
+    }
+}
+
+#[test]
+fn an_alert_that_corylus_can_hide_gives_way_to_another() {
+    // each text has a redundancy or a pronoun on the words of another alert
+    let cases = [
+        ("Nosotros salió afuera.", "AGREEMENT_VERBS", 9, 14),
+        ("La la dije que viniera pronto.", "SPANISH_WORD_REPEAT_RULE", 0, 5),
+    ];
+    let input = cases.iter().enumerate().map(|(i, case)| request(i, "es", case.0)).collect();
+    let answers = match session("es", input) {
+        Some(output) => lines(&output),
+        None => return,
+    };
+    for ((text, category, start, end), answer) in cases.iter().zip(&answers[1..]) {
+        let matches = answer["matches"].as_array().unwrap().iter();
+        let found: Vec<_> = matches.map(|m| json!([m["category"], m["start"], m["end"]])).collect();
+        assert_eq!(found, [json!([category, start, end])], "{}", text);
+    }
 }

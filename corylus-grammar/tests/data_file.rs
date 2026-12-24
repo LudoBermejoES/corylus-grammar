@@ -1,7 +1,12 @@
 //! Reads the data files of storage/, whole and damaged.
 
-use corylus_grammar::data_file::{open, DataError};
+use corylus_grammar::{
+    data_file::{open, DataError, DataFile},
+    types::Suggestion,
+    Rules,
+};
 use std::{
+    convert::TryInto,
     io::Read,
     path::{Path, PathBuf},
 };
@@ -134,4 +139,43 @@ fn a_file_gives_the_alerts_of_its_parts() {
         assert!(!found.is_empty());
         assert_eq!(found, rules.suggest(text, &tokenizer));
     }
+}
+
+// here and not in tests.rs, whose time limit test needs the processor
+#[test]
+fn own_spanish_rules_change_no_other_alert() {
+    let path = Path::new(STORAGE).join("es.cgd");
+    if !path.exists() {
+        eprintln!("SKIPPED: no storage/es.cgd");
+        return;
+    }
+    let DataFile { rules: with, tokenizer, .. } = open(&path).unwrap();
+    let mut without = open(&path).unwrap().rules;
+    let own = ["CORYLUS_DIALOGUE", "CORYLUS_REDUNDANCY", "CORYLUS_PRONOUNS", "ACCURATE_TYPOGRAPHY/GUION_LARGO"];
+    for id in own {
+        assert!(without.set_enabled_matching(&id.try_into().unwrap(), false) > 0, "{}", id);
+    }
+    let is_own = |s: &Suggestion| own.iter().any(|id| s.source().starts_with(id));
+    let overlap = |a: &Suggestion, b: &Suggestion| {
+        let (a, b) = (a.span().char(), b.span().char());
+        a.start < b.end && b.start < a.end
+    };
+    // `==` is false for two alerts without replacements
+    let missing = |s: &Suggestion, from: &[Suggestion]| from.iter().all(|o| format!("{:?}", o) != format!("{:?}", s));
+    let mut seen = 0;
+    // the sentences of build/parity; `open` drops them
+    let parts = Rules::new(Path::new(STORAGE).join("es_rules.bin")).unwrap();
+    let texts = parts.rules().iter().flat_map(|r| r.examples()).map(|e| e.text().to_string());
+    for text in texts.collect::<std::collections::BTreeSet<_>>() {
+        let (mine, others): (Vec<_>, Vec<_>) = with.suggest(&text, &tokenizer).into_iter().partition(is_own);
+        let before = without.suggest(&text, &tokenizer);
+        seen += mine.len();
+        assert!(!others.iter().any(|s| missing(s, &before)), "{}", text);
+        for lost in before.iter().filter(|s| missing(s, &others)) {
+            let by = mine.iter().find(|m| overlap(m, lost)).unwrap_or_else(|| panic!("{}", text));
+            let hideable = ["CORYLUS_PRONOUNS", "CORYLUS_REDUNDANCY"];
+            assert!(!hideable.iter().any(|category| by.source().starts_with(category)), "{}", text);
+        }
+    }
+    assert!(seen > 0);
 }
