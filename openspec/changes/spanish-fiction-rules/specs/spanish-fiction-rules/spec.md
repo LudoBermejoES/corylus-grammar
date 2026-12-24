@@ -1,0 +1,62 @@
+# Spec Delta
+
+## Purpose
+
+Defines the engine's own Spanish rules for fiction, beyond LanguageTool's, and the precision they must have.
+
+## ADDED Requirements
+
+### Requirement: Dialogue punctuation
+The engine SHALL flag, in Spanish, a hyphen or short dash used as a dialogue dash, a space after an opening dash, and a capital letter in the verb of speech that follows a line without closing punctuation. It SHALL offer the correction.
+
+#### Scenario: Hyphen for a dash
+- **WHEN** the text is "-Hola -dijo Ana."
+- **THEN** both hyphens are flagged with "—"
+
+#### Scenario: Capital in the verb of speech
+- **WHEN** the text is "—Hola —Dijo Ana."
+- **THEN** "Dijo" is flagged with "dijo"
+
+#### Scenario: Correct dialogue
+- **WHEN** the text is "—¿Vienes? —dijo Ana—. Es tarde."
+- **THEN** no alert of these rules is given
+
+### Requirement: Redundancies
+The engine SHALL flag redundancies such as "subir arriba", "bajar abajo", "entrar adentro", "salir afuera" and "volver a repetir" in every tense, with a correction where removing words is enough.
+
+#### Scenario: Redundant adverb
+- **WHEN** the text is "Subió arriba para buscar el abrigo."
+- **THEN** "arriba" is flagged as redundant
+
+#### Scenario: Adverb with its own meaning
+- **WHEN** the text is "Subió arriba del todo."
+- **THEN** no alert of these rules is given
+
+### Requirement: Pronoun usage
+The engine SHALL flag laísmo and loísmo where the sentence makes the indirect object certain, and leísmo for a plural direct object. These alerts SHALL have their own category.
+
+#### Scenario: Laísmo
+- **WHEN** the text is "La dije que viniera pronto."
+- **THEN** "La" is flagged with "Le", in the category of pronoun usage
+
+#### Scenario: Direct object
+- **WHEN** the text is "La verdad la dije yo."
+- **THEN** no alert of these rules is given
+
+#### Scenario: Accepted leísmo
+- **WHEN** the text is "A Pedro le vieron ayer."
+- **THEN** no alert of these rules is given
+
+### Requirement: Own rules do not disturb the others
+With the own categories removed and `GUION_LARGO` excepted, the alerts for the parity sentences SHALL be the same as before this change. An alert of pronoun usage SHALL NOT remove an alert of another category.
+
+#### Scenario: Same alerts as before
+- **WHEN** the Spanish parity sentences are checked before and after
+- **THEN** the only differences are alerts of the own categories and of `GUION_LARGO`, or alerts of LanguageTool that overlap one of the dialogue or redundancy categories, each listed
+
+### Requirement: Measured precision
+Each own rule SHALL give at most one false alert in ten on Spanish public-domain prose, with the counts recorded in the change.
+
+#### Scenario: A rule fails
+- **WHEN** a rule gives more false alerts than that
+- **THEN** it is narrowed or left out of the data file
