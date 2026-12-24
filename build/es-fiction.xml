@@ -5,6 +5,8 @@
   <!ENTITY decir_a "decir|preguntar|responder|contestar|replicar|gritar|susurrar|murmurar|explicar|confesar|contar|repetir|jurar|prometer|pedir|rogar|suplicar|exigir|proponer|ordenar|mandar|permitir|prohibir|aconsejar">
   <!-- of those, the ones that rarely take a noun, as in "la historia la contó" -->
   <!ENTITY decir_b "decir|preguntar|responder|contestar|replicar|gritar|susurrar|jurar|rogar|suplicar">
+  <!-- not a verb: "la pregunta que", and "las ordenes", "la suplica" without their accent; "dije" is also a jewel -->
+  <!ENTITY nombre '<exception regexp="yes" postag="N.*|A.*" postag_regexp="yes">(?!dije$).*</exception><exception regexp="yes">ordenes|suplicas?|replicas?</exception>'>
 ]>
 <!-- Own rules for Spanish fiction, merged after LanguageTool's by make_build_dirs.py.
      The first part of a rule id is the category that Corylus reads. -->
@@ -55,22 +57,40 @@
       </rule>
     </rulegroup>
 
-    <rule id="DIALOGO_VERBO_EN_MAYUSCULA" name="—Hola —Dijo Ana">
-      <pattern>
-        <token><exception postag="SENT_START"/><exception regexp="yes">[.?!…:—–-]+</exception></token>
-        <token spacebefore="yes" regexp="yes">[—–-]</token>
-        <marker>
-          <token spacebefore="no" inflected="yes" regexp="yes" postag="V.I[SIP][13].*" postag_regexp="yes">&decir;<exception case_sensitive="yes" regexp="yes" negate="yes">\p{Lu}\p{Ll}+</exception><exception scope="next">que</exception></token>
-        </marker>
-      </pattern>
-      <message>El verbo de habla va en minúscula, porque la frase sigue: <suggestion><match no="3" case_conversion="alllower"/></suggestion>.</message>
-      <example correction="dijo">—Hola —<marker>Dijo</marker> Ana.</example>
-      <example correction="preguntaron">-Y entonces -<marker>Preguntaron</marker> los dos.</example>
-      <example>—Hola —dijo Ana.</example>
-      <example>—¿Vienes? —dijo Ana—. Dijo que sí.</example>
-      <example>«No quiero ir» —Dice que está enfermo.</example>
-      <example>Dudó un momento: —Dije que no.</example>
-    </rule>
+    <rulegroup id="DIALOGO_VERBO_EN_MAYUSCULA" name="—Hola —Dijo Ana">
+      <rule>
+        <pattern>
+          <token><exception postag="SENT_START"/><exception regexp="yes">[.:—–-]</exception></token>
+          <token spacebefore="yes" regexp="yes">[—–-]</token>
+          <marker>
+            <token spacebefore="no" inflected="yes" regexp="yes" postag="V.I[SIP][13].*" postag_regexp="yes">&decir;<exception case_sensitive="yes" regexp="yes" negate="yes">\p{Lu}\p{Ll}+</exception><exception scope="next">que</exception></token>
+          </marker>
+        </pattern>
+        <message>El verbo de habla va en minúscula, porque la frase sigue: <suggestion><match no="3" case_conversion="alllower"/></suggestion>.</message>
+        <example correction="dijo">—Hola —<marker>Dijo</marker> Ana.</example>
+        <example correction="preguntó">—¿Vienes? —<marker>Preguntó</marker> Leo.</example>
+        <example correction="preguntaron">-Y entonces -<marker>Preguntaron</marker> los dos.</example>
+        <example>—Hola —dijo Ana.</example>
+        <example>—¿Vienes? —dijo Ana—. Dijo que sí.</example>
+        <example>«No quiero ir» —Dice que está enfermo.</example>
+        <example>Dudó un momento: —Dije que no.</example>
+      </rule>
+      <!-- "—Es tarde... —Dijo Ana": the dash starts a sentence. src/rules.rs drops the alert unless
+           the one before ends in ?, ! or ... on the same line -->
+      <rule>
+        <pattern>
+          <token postag="SENT_START"/>
+          <token regexp="yes">[—–-]</token>
+          <marker>
+            <token spacebefore="no" inflected="yes" regexp="yes" postag="V.I[SIP][13].*" postag_regexp="yes">&decir;<exception case_sensitive="yes" regexp="yes" negate="yes">\p{Lu}\p{Ll}+</exception><exception scope="next">que</exception></token>
+          </marker>
+        </pattern>
+        <message>El verbo de habla va en minúscula, también detrás de «?», «!» o «…»: <suggestion><match no="3" case_conversion="alllower"/></suggestion>.</message>
+        <example correction="preguntó">—<marker>Preguntó</marker> Leo.</example>
+        <example>—preguntó Leo.</example>
+        <example>—Dice que no viene.</example>
+      </rule>
+    </rulegroup>
   </category>
 
   <category id="CORYLUS_REDUNDANCY" name="Redundancias" type="style">
@@ -143,7 +163,7 @@
   </category>
 
   <category id="CORYLUS_PRONOUNS" name="Leísmo, laísmo y loísmo" type="grammar">
-    <rulegroup id="PRONOMBRE_LAISMO_LOISMO" name="la dije que, lo pregunté si">
+    <rulegroup id="PRONOMBRE_LAISMO_LOISMO" name="la dije que, los dije que">
       <!-- another pronoun before it is the indirect object -->
       <antipattern>
         <token regexp="yes">me|te|se|nos|os</token>
@@ -155,13 +175,16 @@
             <token regexp="yes">la|las|los</token>
           </marker>
           <token min="0" inflected="yes">haber</token>
-          <token inflected="yes" regexp="yes" postag="V.[ISM].*|V.P00SM" postag_regexp="yes">&decir_a;<exception postag="N.*|A.*" postag_regexp="yes"/></token>
+          <token inflected="yes" regexp="yes" postag="V.[ISM].*|V.P00SM" postag_regexp="yes">&decir_a;&nombre;</token>
           <token>que</token>
         </pattern>
         <message>El pronombre es aquí complemento indirecto: <suggestion><match no="1" regexp_match="(?iu)l[oa](s?)" regexp_replace="le$1"/></suggestion>.</message>
         <example correction="Le"><marker>La</marker> dije que viniera pronto.</example>
         <example correction="Les"><marker>Los</marker> había pedido que callaran.</example>
+        <example correction="Les"><marker>Los</marker> dije que cerraran.</example>
         <example>La verdad la dije yo.</example>
+        <example>Las ordenes que tenía eran claras.</example>
+        <example>La suplica que hizo no sirvió.</example>
         <example>Se la pedí que era tarde.</example>
         <example>La pregunta que hizo era difícil.</example>
       </rule>
@@ -171,7 +194,7 @@
             <token regexp="yes">la|las</token>
           </marker>
           <token min="0" inflected="yes">haber</token>
-          <token inflected="yes" regexp="yes" postag="V.[ISM].*|V.P00SM" postag_regexp="yes">&decir_b;<exception postag="N.*|A.*" postag_regexp="yes"/></token>
+          <token inflected="yes" regexp="yes" postag="V.[ISM].*|V.P00SM" postag_regexp="yes">&decir_b;&nombre;</token>
           <token>:</token>
         </pattern>
         <message>El pronombre es aquí complemento indirecto: <suggestion><match no="1" regexp_match="(?iu)l[oa](s?)" regexp_replace="le$1"/></suggestion>.</message>
@@ -182,15 +205,16 @@
       <rule>
         <pattern>
           <marker>
-            <token regexp="yes">la|las|lo|los</token>
+            <token regexp="yes">la|las|los</token>
           </marker>
           <token min="0" inflected="yes">haber</token>
-          <token inflected="yes" regexp="yes" postag="V.[ISM].*|V.P00SM" postag_regexp="yes">preguntar<exception postag="N.*|A.*" postag_regexp="yes"/></token>
+          <token inflected="yes" regexp="yes" postag="V.[ISM].*|V.P00SM" postag_regexp="yes">preguntar&nombre;</token>
           <token>si</token>
         </pattern>
         <message>El pronombre es aquí complemento indirecto: <suggestion><match no="1" regexp_match="(?iu)l[oa](s?)" regexp_replace="le$1"/></suggestion>.</message>
         <example correction="les">Ana <marker>las</marker> preguntó si querían café.</example>
-        <example correction="Le"><marker>Lo</marker> pregunté si venía.</example>
+        <example correction="Les"><marker>Los</marker> pregunté si venían.</example>
+        <example>Lo preguntaré si hace falta.</example>
         <example>Eso lo pregunto yo.</example>
         <example>Me lo preguntó si mal no recuerdo.</example>
       </rule>
@@ -240,6 +264,12 @@
         <token regexp="yes">se|ustedes</token>
         <token>les</token>
       </antipattern>
+      <!-- "les" is the indirect object: something of theirs was killed or found -->
+      <antipattern>
+        <token regexp="yes">que|qué|quién</token>
+        <token>les</token>
+        <token inflected="yes" regexp="yes">matar|encontrar</token>
+      </antipattern>
       <rule>
         <pattern>
           <marker>
@@ -254,6 +284,7 @@
         <example>A ustedes les vieron ayer.</example>
         <example>A Pedro le vieron ayer.</example>
         <example>Se les vio.</example>
+        <example>Lloraban al hijo que les mataron.</example>
         <example>Les vieron la cara.</example>
       </rule>
     </rulegroup>

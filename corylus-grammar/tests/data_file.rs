@@ -173,7 +173,8 @@ fn own_spanish_rules_change_no_other_alert() {
         assert!(!others.iter().any(|s| missing(s, &before)), "{}", text);
         for lost in before.iter().filter(|s| missing(s, &others)) {
             let by = mine.iter().find(|m| overlap(m, lost)).unwrap_or_else(|| panic!("{}", text));
-            assert!(!by.source().starts_with("CORYLUS_PRONOUNS"), "{}", text);
+            let hideable = ["CORYLUS_PRONOUNS", "CORYLUS_REDUNDANCY"];
+            assert!(!hideable.iter().any(|category| by.source().starts_with(category)), "{}", text);
         }
     }
     assert!(seen > 0);

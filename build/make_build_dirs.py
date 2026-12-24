@@ -232,17 +232,26 @@ OWN_RULES = {"es": Path(__file__).parent / "es-fiction.xml"}
 
 
 def enable_dialogue_dash(category):
-    """Leave GUION_LARGO out of the picky level that turns off its whole category.
+    """Leave GUION_LARGO out of the picky level that turns off its whole category, and
+    the marks of a list out of GUION_LARGO.
 
-    >>> c = ET.fromstring('<category id="ACCURATE_TYPOGRAPHY" tags="picky"><rulegroup id="GUION_LARGO"/><rule id="X"/></category>')
+    >>> c = ET.fromstring('<category id="ACCURATE_TYPOGRAPHY" tags="picky"><rulegroup id="GUION_LARGO"><rule><pattern><token postag="SENT_START"/></pattern><example>- A</example></rule></rulegroup><rule id="X"/></category>')
     >>> enable_dialogue_dash(c)
     >>> ET.tostring(c).decode()
-    '<category id="ACCURATE_TYPOGRAPHY"><rulegroup id="GUION_LARGO"/><rule id="X" tags="picky"/></category>'
+    '<category id="ACCURATE_TYPOGRAPHY"><rulegroup id="GUION_LARGO"><rule><pattern><token postag="SENT_START"/><token spacebefore="no"/></pattern></rule></rulegroup><rule id="X" tags="picky"/></category>'
     """
     if category.get("id") == "ACCURATE_TYPOGRAPHY" and category.attrib.pop("tags", None):
         for rule in category.iterchildren("rule", "rulegroup"):
             if rule.get("id") != "GUION_LARGO":
                 rule.set("tags", "picky")
+                continue
+            for pattern in rule.iterfind("rule/pattern"):
+                # a hyphen that opens the text and has a space after it is the mark of a list
+                if pattern[0].get("postag") == "SENT_START":
+                    ET.SubElement(pattern, "token", spacebefore="no")
+                    for example in pattern.getparent().findall("example"):
+                        if re.match(r"\W\s", "".join(example.itertext())):
+                            example.getparent().remove(example)
 
 
 # the service has one code per language; this is the variant it stands for

@@ -16,7 +16,7 @@ later" is written only where the header of the file says so.
 | Source | Used in | Licence | Where the zip says so |
 |---|---|---|---|
 | `build/es-fiction.xml`, in this repository: own rules, by the corylus-grammar authors, not copied from another source | es | LGPL 2.1 or later, as the crate | not in the zip |
-| `rules/es/grammar.xml`, `style.xml`, `replace*.txt`, `confusion_pairs.txt` | es | XML files: LGPL 2.1 or later; lists: LGPL | headers; `README.md` |
+| `rules/es/grammar.xml`, `style.xml`, `replace*.txt`, `confusion_pairs.txt`. Changed: `GUION_LARGO` is on and does not flag list marks | es | XML files: LGPL 2.1 or later; lists: LGPL | headers; `README.md` |
 | `rules/en/grammar.xml`, `style.xml`, `en-US/grammar.xml`, `en-US/style.xml`, `replace*.txt`, `contractions.txt` | en | XML files: LGPL 2.1 or later; lists: LGPL; part of `grammar.xml` comes from After the Deadline, see "Open points" | headers; `README.md` |
 | `resource/es/`: `disambiguation.xml`, `entities.ent`, `added.txt`, `removed.txt`, `multiwords.txt`, `hyphenated_words.txt`, `hunspell/spelling.txt`, `hunspell/ignore.txt` | es | `disambiguation.xml`: LGPL 2.1 or later; others: LGPL | header; `README.md` |
 | `resource/en/`: `disambiguation.xml`, `added.txt`, `removed.txt`, `do-not-synthesize.txt`, `multiwords.txt`, `hunspell/spelling.txt`, `spelling_custom.txt`, `spelling_en-US.txt`, `prohibit.txt` | en | LGPL | `README.md` |
