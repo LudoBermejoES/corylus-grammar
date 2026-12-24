@@ -37,7 +37,8 @@ impl Line {
             let next = chars.peek().copied().unwrap_or(' ');
             match c {
                 '«' | '“' => self.quoted = true,
-                '»' | '”' => self.quoted = false,
+                // at the start of a paragraph it goes on with the speech of the one before
+                '»' | '”' => self.quoted = self.at_start,
                 '"' => self.quoted = !self.quoted,
                 // "ex-marido", "--"
                 '-' if !self.spaced && self.last.is_alphanumeric() && next.is_alphanumeric() => {}
@@ -45,6 +46,11 @@ impl Line {
                 _ if self.at_start || self.last == ':' => {
                     self.dialogue = true;
                     self.said = true;
+                }
+                // "—Pasen. —Ana cerró la puerta—. Nadie": glued only to the word before, it closes
+                // the comment, also one that starts with a capital
+                _ if self.dialogue && !self.spaced && !(next.is_alphanumeric() || "¿¡«".contains(next)) => {
+                    self.said = true
                 }
                 // a dash goes from speech to narrator and back, but " —Señoras" is another speaker
                 _ if self.dialogue => {
@@ -79,6 +85,9 @@ mod tests {
             ("—Vámonos —dijo Ana, y |nadie", false),
             ("—Vámonos —dijo Ana—. |Nadie", true),
             ("—Adelante. —Señoras, |nadie", true),
+            ("—Pasen. —Ana cerró la puerta—. |Nadie", true),
+            ("—Pasen. —Ana cerró la puerta—, que |nadie", true),
+            ("»Aquí |nadie", true),
             ("—Mi ex-marido y |nadie", true),
             ("Ana gritó: —|Nadie", true),
             ("Los niños —|nadie", false),
