@@ -937,3 +937,24 @@ fn a_misspelled_word_is_no_match() {
         assert!(rules.suggest("Hacía frío en la cassa.", &tokenizer).is_empty());
     }
 }
+
+#[test]
+fn every_own_spanish_rule_is_in_the_data_and_passes_its_examples() {
+    let (rules, tokenizer) = match load("es") {
+        Some(loaded) => loaded,
+        None => return,
+    };
+    let own: Vec<_> = rules.rules().iter().filter(|r| r.id().to_string().starts_with("CORYLUS_")).collect();
+    // the compiler leaves out a rule that it cannot read, without failing
+    let source = include_str!("../../build/es-fiction.xml");
+    assert_eq!(own.len(), source.matches("</rule>").count());
+    for rule in own {
+        let (right, wrong): (Vec<_>, Vec<_>) = rule.examples().iter().partition(|e| e.suggestion().is_none());
+        assert!(rule.enabled() && !right.is_empty() && !wrong.is_empty(), "{}", rule.id());
+        assert!(
+            rule.test_with_synth_and_data(&tokenizer, rules.synthesizer().map(|x| &**x), Some(rules.filter_data())),
+            "{}",
+            rule.id()
+        );
+    }
+}

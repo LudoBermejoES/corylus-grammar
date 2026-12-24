@@ -183,3 +183,48 @@ fn an_output_that_closes_ends_the_program() {
     child.stderr.take().unwrap().read_to_string(&mut log).unwrap();
     assert!(log.is_empty(), "{}", log);
 }
+
+/// The scenarios of openspec/changes/spanish-fiction-rules, with the position of the words given
+/// as the words themselves: only the alerts of the own rules and of the dialogue dash.
+#[test]
+fn spanish_fiction_rules_flag_what_the_spec_says() {
+    let (dash, dialogue) = ("ACCURATE_TYPOGRAPHY", "CORYLUS_DIALOGUE");
+    let (redundancy, pronouns) = ("CORYLUS_REDUNDANCY", "CORYLUS_PRONOUNS");
+    // text, then category, start, flagged words and corrections of each alert
+    let cases: &[(&str, &[(&str, u64, &str, &[&str])])] = &[
+        ("-Hola -dijo Ana.", &[(dash, 0, "-", &["—"]), (dash, 6, "-", &["—"])]),
+        ("–Hola –dijo Ana.", &[(dash, 0, "–", &["—"]), (dash, 6, "–", &["—"])]),
+        ("— Hola —dijo Ana.", &[(dialogue, 0, "— Hola", &["—Hola"])]),
+        ("—Hola - dijo Ana.", &[(dialogue, 6, "- dijo", &["—dijo"])]),
+        ("—Hola —Dijo Ana.", &[(dialogue, 7, "Dijo", &["dijo"])]),
+        ("—¿Vienes? —dijo Ana—. Es tarde.", &[]),
+        ("Subió arriba para buscar el abrigo.", &[(redundancy, 0, "Subió arriba", &["Subió"])]),
+        ("Bajarán abajo.", &[(redundancy, 0, "Bajarán abajo", &["Bajarán"])]),
+        ("Que entren adentro.", &[(redundancy, 4, "entren adentro", &["entren"])]),
+        ("Había salido afuera.", &[(redundancy, 6, "salido afuera", &["salido"])]),
+        ("Volvió a repetir la misma historia.", &[(redundancy, 0, "Volvió a repetir", &["Repitió"])]),
+        ("Subió arriba del todo.", &[]),
+        ("La dije que viniera pronto.", &[(pronouns, 0, "La", &["Le"])]),
+        ("Ana lo preguntó si venía.", &[(pronouns, 4, "lo", &["le"])]),
+        ("A los niños les vieron ayer.", &[(pronouns, 12, "les", &["los", "las"])]),
+        ("La verdad la dije yo.", &[]),
+        ("A Pedro le vieron ayer.", &[]),
+    ];
+    let input = cases.iter().enumerate().map(|(i, (text, _))| request(i, "es", text)).collect();
+    let answers = match session("es", input) {
+        Some(output) => lines(&output),
+        None => return,
+    };
+    for ((text, expected), answer) in cases.iter().zip(&answers[1..]) {
+        let own = answer["matches"].as_array().unwrap().iter().filter(|m| {
+            let rule = m["rule"].as_str().unwrap();
+            rule.starts_with("CORYLUS_") || rule.contains("/GUION_LARGO/")
+        });
+        let found: Vec<_> = own.map(|m| json!([m["category"], m["start"], m["end"], m["replacements"]])).collect();
+        let expected: Vec<_> = expected
+            .iter()
+            .map(|(category, start, words, to)| json!([category, start, start + words.encode_utf16().count() as u64, to]))
+            .collect();
+        assert_eq!(found, expected, "{}", text);
+    }
+}

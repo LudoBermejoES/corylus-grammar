@@ -1,7 +1,7 @@
 # corylus-grammar
 
-Spanish and English grammar and style checker for the Corylus app, without spelling. It runs LanguageTool's XML rules and
-Rust ports of its Java rules, without Java or a network connection.
+Spanish and English grammar and style checker for the Corylus app, without spelling. It runs LanguageTool's XML rules,
+Rust ports of its Java rules and its own Spanish rules for fiction, without Java or a network connection.
 
 ## Build the programs
 
@@ -15,7 +15,8 @@ cargo build --release --features corylus-grammar/compile,corylus-grammar/bin
 
 The compiled rules and dictionaries are not in git. You also need Python 3.11 or later, Java 11 or later and about 2 GB of disk.
 
-The source is one file, the LanguageTool snapshot `6.9-SNAPSHOT` (2026-12-21 18:47:07 +0100, commit `375f480`):
+The sources are `build/es-fiction.xml`, this project's own Spanish rules, and one file to download: the LanguageTool
+snapshot `6.9-SNAPSHOT` (2026-12-21 18:47:07 +0100, commit `375f480`):
 
 | | |
 |---|---|
