@@ -245,14 +245,42 @@ fn clean_all(mut suggestions: Vec<Suggestion>, lang: Option<&str>) -> Vec<Sugges
     kept
 }
 
+/// Off in the data, so they give no alert: they find the narrator's comment in a line of dialogue.
+const COMMENT: &str = "CORYLUS_DIALOGUE/DIALOGO_INCISO/";
+
+/// Whether a match of the own rules stands in its line, as a pattern sees one sentence. `before`
+/// is the text of the sentence before the match.
+fn stands_in_the_line(
+    source: &str,
+    before: &str,
+    ctx: &crate::builtins::TextRuleContext,
+) -> bool {
+    let line = || {
+        let mut line = ctx.line.clone();
+        line.read(before);
+        line
+    };
+    match source {
+        _ if ctx.is_list_item && source.starts_with("CORYLUS_DIALOGUE/DIALOGO_ESPACIO_TRAS_RAYA/") => false,
+        // a dash in the middle of the line can be the closing one
+        "CORYLUS_DIALOGUE/DIALOGO_ESPACIO_TRAS_RAYA/0" => line().at_start,
+        // "La carta —la contestó ayer— seguía": no one speaks
+        "CORYLUS_PRONOUNS/PRONOMBRE_LAISMO_LOISMO/3" => {
+            line().dialogue || before.contains(&['»', '”', '"'][..])
+        }
+        // "les" can be "ustedes" in all that is said aloud
+        "CORYLUS_PRONOUNS/PRONOMBRE_LEISMO_PLURAL/0" => !line().is_speech(),
+        _ => match source.strip_prefix("CORYLUS_DIALOGUE/DIALOGO_VERBO_EN_MAYUSCULA/") {
+            Some(sub_rule) => comments_the_speech(sub_rule, &ctx.previous_text, before),
+            None => true,
+        },
+    }
+}
+
 /// Whether a verb of speech that starts with a capital after a dash belongs to the speech before
 /// it. The pattern does not see a line break, which starts the line of another speaker, nor the
 /// sentence before (`previous`), which the last sub-rule needs.
-fn comments_the_speech(source: &str, previous: &str, before: &str) -> bool {
-    let sub_rule = match source.strip_prefix("CORYLUS_DIALOGUE/DIALOGO_VERBO_EN_MAYUSCULA/") {
-        Some(sub_rule) => sub_rule,
-        None => return true,
-    };
+fn comments_the_speech(sub_rule: &str, previous: &str, before: &str) -> bool {
     let text = format!("{}{}", previous, before);
     let text = text.trim_end_matches(&['—', '–', '-'][..]);
     let speech = text.trim_end();
@@ -651,7 +679,7 @@ impl Rules {
         let start = plain_sentence.span().byte().start;
         output.retain(|(_, s)| {
             let before = &plain_sentence.text()[..s.span().byte().start - start];
-            comments_the_speech(s.source(), &ctx.previous_text, before)
+            stands_in_the_line(s.source(), before, ctx)
         });
 
         for (i, suggestion) in self.builtin_suggestions(plain_sentence, ctx, run.clock)
@@ -836,6 +864,32 @@ impl Rules {
         out
     }
 
+    /// Whether a text opens with a hyphen and a space, and its first line has no comment of the
+    /// narrator: that is the item of a list and not dialogue.
+    fn is_list_item(&self, text: &str, sentences: &[Sentence], run: Run) -> bool {
+        let line = text.trim_start();
+        let mut start = line.chars();
+        if !start.next().map_or(false, |c| c != '—' && crate::dialogue::DASHES.contains(&c))
+            || !start.next().map_or(false, char::is_whitespace)
+        {
+            return false;
+        }
+        let opening = text.len() - line.len();
+        let end = line.find(&['\n', '\r'][..]).map_or(text.len(), |i| opening + i);
+        let rules: Vec<_> =
+            self.rules.iter().filter(|rule| rule.id().to_string().starts_with(COMMENT)).collect();
+        !sentences
+            .iter()
+            .take_while(|s| s.span().byte().start < end && !run.clock.over())
+            .any(|sentence| {
+                let sentence = MatchSentence::with_clock(sentence, run.clock);
+                rules
+                    .iter()
+                    .flat_map(|r| r.apply_with_synth(&sentence, self.synth.as_deref(), Some(&self.filter_data)))
+                    .any(|s| s.span().byte().start > opening && s.span().byte().start < end)
+            })
+    }
+
     fn suggest_selected(
         &self,
         text: &str,
@@ -878,6 +932,8 @@ impl Rules {
         }
         let mut prev_last_token: Option<String> = None;
         let mut prev_numbered_list = false;
+        let mut line = crate::dialogue::Line::default();
+        let is_list_item = self.is_list_item(text, &sentences, run);
 
         let unpaired = match self.builtin_lang.as_deref() {
             Some(lang @ ("es" | "en")) => Some(crate::builtins::unpaired_in_text(
@@ -908,6 +964,8 @@ impl Rules {
                 prev_last_token: prev_last_token.clone(),
                 prev_numbered_list,
                 previous_text: i.checked_sub(1).map_or("", |i| sentences[i].text()).to_string(),
+                line: line.clone(),
+                is_list_item,
                 tagger: Some(tokenizer.tagger().clone()),
                 unpaired: unpaired.as_ref().map(|found| in_sentence(found)),
                 text_level: in_sentence(&text_level),
@@ -971,6 +1029,7 @@ impl Rules {
 
             suggestions.extend(sentence_suggestions);
 
+            line.read(sentence.text());
             prev_last_token = crate::builtins::last_significant_token(sentence);
             prev_numbered_list = crate::builtins::is_numbered_list_item(sentence.text());
         }

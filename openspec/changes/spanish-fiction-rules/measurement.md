@@ -16,10 +16,10 @@ All the alerts were read, not a sample. False: the sentence is correct, or the c
 | `PRONOMBRE_LAISMO_LOISMO/0` la dije que | 13 | 0.006 | 0 |
 | `PRONOMBRE_LAISMO_LOISMO/1` la dijo: | 21 | 0.010 | 0 |
 | `PRONOMBRE_LAISMO_LOISMO/2` la preguntó si, los preguntó si | 0 | 0 | - |
-| `PRONOMBRE_LAISMO_LOISMO/3` —la dijo | 43 | 0.020 | 0 |
+| `PRONOMBRE_LAISMO_LOISMO/3` —la dijo | 42 | 0.020 | 0 |
 | `PRONOMBRE_LAISMO_LOISMO/4` la dio un beso | 1 | 0.0005 | 0 |
 | `PRONOMBRE_LAISMO_LOISMO/5` la duele | 0 | 0 | - |
-| `PRONOMBRE_LEISMO_PLURAL` | 7 | 0.003 | 0 |
+| `PRONOMBRE_LEISMO_PLURAL` | 6 | 0.003 | 0 |
 | `GUION_LARGO`, of LanguageTool | 12 | 0.006 | 0 |
 
 A rule with no alerts has no known share of false alerts: the books only show that it does not flag their correct sentences. No alert of loísmo appeared. The narrowings below were made on these same books, so the shares are optimistic.
@@ -32,11 +32,22 @@ The books do not have the dialogue mistakes, so they were put in by script:
 | Capital in the verb of speech, after "?", "!" or "..." | 2,007 | 2,002 |
 | Space after the dash that opens the line | 4,914 | 4,913 |
 | Space after the dash before the verb, in the same lines | 4,914 | 4,904 |
+| "- X - dijo" for "—X —dijo": the hyphen that opens the line | 5,624 | 5,609 |
 
 The capital after "?", "!" or "..." can be confused with the line of another speaker. Two hard texts gave no false alert: 5,525 pairs of a line and the next speaker's line, joined by a line break; and the books with a space put before every dash that follows a closing sign and precedes a capital, where the only alert was a real mistake ("—¡Mejor que mejor! —Repuso don Quintín").
 
+The mark of a list must not be taken for a dialogue dash. "- " was put before 39,376 paragraphs and sentences of narration, 17,733 of them with " - " in place of their first comma: 153 were flagged, all with a verb of speech right after a later hyphen ("- Al subir Bautista - le dijo Martín:"). The books have no lists, so "¿" and "¡" after the hyphen could not be measured and are not taken as dialogue.
+
+## Alerts lost and gained from 0.2.0 to 0.2.1
+The 25 books have 18,402 alerts with 0.2.0 and 18,400 with 0.2.1; the parity sentences, the same 3,615. None was gained. The two lost were right:
+
+| Book | Rule | Alert | Why it is lost |
+|---|---|---|---|
+| 49836 | `PRONOMBRE_LEISMO_PLURAL` | "—Entonces, que les busque y les mate." | said aloud, "les" can be "ustedes" |
+| 17073 | `PRONOMBRE_LAISMO_LOISMO/3` | "en una carta—que ella rasgó—la juraba ahorcarse" | no dash opens speech, as in "La carta —la contestó ayer— seguía" |
+
 ## Independent measurement
-90 other books, 7.3 million words, counted before these changes: redundancies stopped removing other alerts, the capital after "?", "!" and "..." was added, and `PRONOMBRE_LAISMO_LOISMO/0`, `/1`, `/2`, `PRONOMBRE_LEISMO_PLURAL` and `GUION_LARGO` were narrowed.
+90 other books, 7.3 million words, counted before these changes: redundancies stopped removing other alerts, the capital after "?", "!" and "..." was added, and `PRONOMBRE_LAISMO_LOISMO/0`, `/1`, `/2`, `PRONOMBRE_LEISMO_PLURAL` and `GUION_LARGO` were narrowed. They are also from before 0.2.1.
 
 | Rule | Alerts | False |
 |---|---:|---:|
@@ -68,10 +79,10 @@ The capital after "?", "!" or "..." can be confused with the line of another spe
 
 ## Other alerts
 - Spanish parity sentences: 6,640 (the examples of LanguageTool's rules and `build/parity/probes/es.txt`), 3,567 alerts before and 3,615 after. The 48 differences are new alerts of `GUION_LARGO`, listed in [parity-diff.tsv](parity-diff.tsv). No alert was lost.
-- The 25 books: 18,302 alerts before and 18,402 after. The 100 differences are those of the first table. No alert was lost.
+- The 25 books: 18,302 alerts before and 18,400 after. The 98 differences are those of the first table. No alert was lost.
 
 ## Time per paragraph
-500 paragraphs of 13264, 18005 and 49836, both versions in turn on each paragraph, best of 7 rounds, Mac with Apple M4 with other work running, 4 threads. The gap is noise: the new version does not cost time.
+500 paragraphs of 13264, 18005 and 49836, both versions in turn on each paragraph, best of 7 rounds, Mac with Apple M4 with other work running, 4 threads. The gap is noise: the new version does not cost time. The table compares 0.1.0 with 0.2.0; from 0.2.0 to 0.2.1 the mean goes from 4.69 to 4.78 ms.
 
 | | Mean | Median | 95th percentile |
 |---|---:|---:|---:|
@@ -83,5 +94,5 @@ Two builds gave the same bytes.
 
 | | Bytes | SHA-256 |
 |---|---:|---|
-| `es.cgd` | 118,307,480 | `10c29614674fba26e1c2356915541d9626d1bcd895bf30bf3c343e7b7f16828d` |
+| `es.cgd` | 118,323,923 | `d709e045130497532229a7858d03d1336eadb4fe205a028cb3440f55866524dd` |
 | `en.cgd`, unchanged | 50,065,705 | `55bef5ffe5875d97d2f1f208a0321177d2f81419aa1c4a9cb50464e922aefbda` |
