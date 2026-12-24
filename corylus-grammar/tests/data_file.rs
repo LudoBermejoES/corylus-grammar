@@ -149,6 +149,11 @@ fn own_spanish_rules_change_no_other_alert() {
         eprintln!("SKIPPED: no storage/es.cgd");
         return;
     }
+    // es_rules.bin is a build intermediate, absent when the .cgd comes from a release.
+    if !Path::new(STORAGE).join("es_rules.bin").exists() {
+        eprintln!("SKIPPED: no storage/es_rules.bin");
+        return;
+    }
     let DataFile { rules: with, tokenizer, .. } = open(&path).unwrap();
     let mut without = open(&path).unwrap().rules;
     let own = ["CORYLUS_DIALOGUE", "CORYLUS_REDUNDANCY", "CORYLUS_PRONOUNS", "ACCURATE_TYPOGRAPHY/GUION_LARGO"];
