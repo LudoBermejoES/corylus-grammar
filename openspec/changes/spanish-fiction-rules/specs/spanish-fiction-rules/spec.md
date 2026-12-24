@@ -7,7 +7,7 @@ Defines the engine's own Spanish rules for fiction, beyond LanguageTool's, and t
 ## ADDED Requirements
 
 ### Requirement: Dialogue punctuation
-The engine SHALL flag, in Spanish, a hyphen or short dash used as a dialogue dash, a space after an opening dash, and a capital letter in the verb of speech that follows a line without closing punctuation. It SHALL offer the correction.
+The engine SHALL flag, in Spanish, a hyphen or short dash used as a dialogue dash, a space after an opening dash, and a capital letter in the verb of speech that follows, on the same line, words without closing punctuation or with "?", "!" or "...". It SHALL offer the correction.
 
 #### Scenario: Hyphen for a dash
 - **WHEN** the text is "-Hola -dijo Ana."
@@ -16,6 +16,14 @@ The engine SHALL flag, in Spanish, a hyphen or short dash used as a dialogue das
 #### Scenario: Capital in the verb of speech
 - **WHEN** the text is "—Hola —Dijo Ana."
 - **THEN** "Dijo" is flagged with "dijo"
+
+#### Scenario: Capital after a closing sign
+- **WHEN** the text is "—¿Vienes? —Preguntó Leo."
+- **THEN** "Preguntó" is flagged with "preguntó"
+
+#### Scenario: Line of another speaker
+- **WHEN** the text is "—¿Vienes?", a line break and "—Contesté ayer."
+- **THEN** no alert of these rules is given
 
 #### Scenario: Correct dialogue
 - **WHEN** the text is "—¿Vienes? —dijo Ana—. Es tarde."
@@ -48,11 +56,15 @@ The engine SHALL flag laísmo and loísmo where the sentence makes the indirect 
 - **THEN** no alert of these rules is given
 
 ### Requirement: Own rules do not disturb the others
-With the own categories removed and `GUION_LARGO` excepted, the alerts for the parity sentences SHALL be the same as before this change. An alert of pronoun usage SHALL NOT remove an alert of another category.
+With the own categories removed and `GUION_LARGO` excepted, the alerts for the parity sentences SHALL be the same as before this change. An alert of pronoun usage or of redundancy SHALL NOT remove an alert of another category.
 
 #### Scenario: Same alerts as before
 - **WHEN** the Spanish parity sentences are checked before and after
-- **THEN** the only differences are alerts of the own categories and of `GUION_LARGO`, or alerts of LanguageTool that overlap one of the dialogue or redundancy categories, each listed
+- **THEN** the only differences are alerts of the own categories and of `GUION_LARGO`, or alerts of LanguageTool that overlap an alert of the dialogue category, each listed
+
+#### Scenario: Redundancy on another error
+- **WHEN** the text is "Nosotros salió afuera."
+- **THEN** the alert is the one of agreement
 
 ### Requirement: Measured precision
 Each own rule SHALL give at most one false alert in ten on Spanish public-domain prose, with the counts recorded in the change.
