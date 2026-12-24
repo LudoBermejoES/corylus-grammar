@@ -2,7 +2,7 @@
 
 use crate::types::*;
 use crate::utils::clock::{Clock, ENDLESS};
-use crate::utils::parallelism::MaybeParallelRefIterator;
+use crate::utils::parallelism::{MaybeParallelIterator, MaybeParallelRefIterator};
 use crate::{rule::id::Selector, rule::MatchSentence, rule::Rule, tokenizer::Tokenizer, Error};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -925,7 +925,7 @@ impl Rules {
         // get suggestions sentence by sentence, carrying the text-level state
         // LT's text-level built-in rules see (previous sentence's last token,
         // numbered-list detection)
-        let sentences: Vec<_> = tokenizer.pipe_until(text, run.clock).collect();
+        let sentences = tokenizer.pipe_all(text, run.clock);
         // the rules on the whole text need all of it
         if run.clock.over() {
             return suggestions;
@@ -946,10 +946,8 @@ impl Rules {
             crate::text_rules::matches(&sentences, self.builtin_lang.as_deref(), run.variants, self.filter_data.speller.as_ref(), run.clock);
         text_level.extend(self.repeated_matches(&sentences, run));
 
+        let mut contexts = Vec::with_capacity(sentences.len());
         for (i, sentence) in sentences.iter().enumerate() {
-            if run.clock.over() {
-                break;
-            }
             // where this sentence's matches start: up to the next one, the first from 0
             let from = if i == 0 { 0 } else { sentence.span().byte().start };
             let to = sentences
@@ -959,7 +957,7 @@ impl Rules {
                 let here = |s: &&Suggestion| (from..to).contains(&s.span().byte().start);
                 found.iter().filter(here).cloned().collect()
             };
-            let ctx = crate::builtins::TextRuleContext {
+            contexts.push(crate::builtins::TextRuleContext {
                 is_only_sentence: sentences.len() == 1,
                 prev_last_token: prev_last_token.clone(),
                 prev_numbered_list,
@@ -969,9 +967,17 @@ impl Rules {
                 tagger: Some(tokenizer.tagger().clone()),
                 unpaired: unpaired.as_ref().map(|found| in_sentence(found)),
                 text_level: in_sentence(&text_level),
-            };
+            });
+            line.read(sentence.text());
+            prev_last_token = crate::builtins::last_significant_token(sentence);
+            prev_numbered_list = crate::builtins::is_numbered_list_item(sentence.text());
+        }
 
-            let mut sentence_suggestions = self.apply_selected(sentence, &ctx, run);
+        let check = |(sentence, ctx): (&Sentence, &crate::builtins::TextRuleContext)| {
+            if run.clock.over() {
+                return Vec::new();
+            }
+            let mut sentence_suggestions = self.apply_selected(sentence, ctx, run);
 
             if !suppress_specs.is_empty() {
                 sentence_suggestions.retain(|suggestion| {
@@ -1003,7 +1009,7 @@ impl Rules {
                         );
                         let new_first = tokenizer.pipe_until(&new_sentence, run.clock).next();
                         if let Some(new_first) = new_first {
-                            for other in self.apply_selected(&new_first, &ctx, Run { only: None, ..run }) {
+                            for other in self.apply_selected(&new_first, ctx, Run { only: None, ..run }) {
                                 if !rule_ids
                                     .iter()
                                     .any(|id| {
@@ -1027,12 +1033,11 @@ impl Rules {
                 });
             }
 
-            suggestions.extend(sentence_suggestions);
-
-            line.read(sentence.text());
-            prev_last_token = crate::builtins::last_significant_token(sentence);
-            prev_numbered_list = crate::builtins::is_numbered_list_item(sentence.text());
-        }
+            sentence_suggestions
+        };
+        let pairs: Vec<_> = sentences.iter().zip(&contexts).collect();
+        let found: Vec<_> = pairs.into_maybe_par_iter().map(check).collect();
+        suggestions.extend(found.into_iter().flatten());
 
         if self.builtin_lang.as_deref() == Some("en")
             && run.only.map_or(true, |id| id == "SENTENCE_WHITESPACE")

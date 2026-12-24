@@ -10,7 +10,7 @@ use crate::{
     types::*,
     utils::{
         clock::{Clock, ENDLESS},
-        parallelism::MaybeParallelRefIterator,
+        parallelism::MaybeParallelIterator,
         regex::Regex,
     },
     Error,
@@ -437,7 +437,7 @@ impl Tokenizer {
             let match_sentence = MatchSentence::with_clock(&complete_sentence, clock);
 
             let result = self.rules[i..n]
-                .maybe_par_iter()
+                .iter()
                 .enumerate()
                 .filter_map(|(j, rule)| {
                     if clock.over() {
@@ -450,7 +450,7 @@ impl Tokenizer {
                         Some((j + i, changes))
                     }
                 })
-                .find_first(|_| true);
+                .next();
 
             if let Some((index, changes)) = result {
                 let before = sentence.clone();
@@ -778,6 +778,16 @@ impl Tokenizer {
             let sentence = self.disambiguate_until(sentence, None, clock);
             (!clock.over()).then(|| sentence.into_sentence())
         })
+    }
+
+    /// All the sentences of [Tokenizer::pipe_until], several at a time. When `clock` runs out
+    /// some are not finished: the caller asks it before using them.
+    pub(crate) fn pipe_all<'t>(&'t self, text: &'t str, clock: &'t Clock) -> Vec<Sentence<'t>> {
+        let sentences: Vec<_> = self.sentencize_until(text, clock).collect();
+        sentences
+            .into_maybe_par_iter()
+            .map(|sentence| self.disambiguate_until(sentence, None, clock).into_sentence())
+            .collect()
     }
 
     /// Applies the entire tokenization pipeline including sentencization, tagging, chunking and disambiguation.

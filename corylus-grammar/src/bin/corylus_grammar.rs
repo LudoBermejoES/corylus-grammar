@@ -19,6 +19,8 @@ fn main() {
     let args: Vec<OsString> = std::env::args_os().skip(1).collect();
     let code = match args.as_slice() {
         [flag, path] if flag == "--data" => {
+            // The threads that check the sentences get 2 MB by default; an error here leaves that.
+            let _ = rayon::ThreadPoolBuilder::new().stack_size(8 << 20).build_global();
             // Windows gives the main thread 1 MB of stack, macOS and Linux 8
             let path = path.clone();
             std::thread::Builder::new()

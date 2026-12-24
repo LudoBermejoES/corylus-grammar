@@ -140,6 +140,14 @@ impl Matcher {
 
         let matches = match &self.matcher {
             either::Left(string_or_idx) => match string_or_idx {
+                // most comparisons end here
+                either::Left(string) if string.is_ascii() && input.is_ascii() => {
+                    if case_sensitive {
+                        string == input
+                    } else {
+                        string.eq_ignore_ascii_case(input)
+                    }
+                }
                 either::Left(string) => {
                     // LT treats the typographic apostrophe like the ASCII
                     // one when comparing token text ("were’re" ~ "were're")
