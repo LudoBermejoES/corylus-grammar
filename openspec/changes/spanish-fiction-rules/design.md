@@ -36,6 +36,7 @@ Spanish public-domain prose, at least 50,000 words from three or more books, kep
 
 ## 8. Known mistakes that are not flagged
 - "- Hola", "- ¿Vienes?", without a comment of the narrator.
+- The hyphen of "- Hola - dijo Ana." when Corylus made a list of it, typed or read from a file: only "- dijo" is flagged.
 - "—A los niños les vieron ayer.": leísmo in what is said aloud.
 - "En una carta —que ella rasgó— la juraba": without a dash that opens speech, "—la" is not flagged.
 

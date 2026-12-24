@@ -36,7 +36,7 @@ The books do not have the dialogue mistakes, so they were put in by script:
 
 The capital after "?", "!" or "..." can be confused with the line of another speaker. Two hard texts gave no false alert: 5,525 pairs of a line and the next speaker's line, joined by a line break; and the books with a space put before every dash that follows a closing sign and precedes a capital, where the only alert was a real mistake ("—¡Mejor que mejor! —Repuso don Quintín").
 
-The mark of a list must not be taken for a dialogue dash. "- " was put before 39,376 paragraphs and sentences of narration, 17,733 of them with " - " in place of their first comma: 153 were flagged, all with a verb of speech right after the second hyphen ("- Al subir Bautista - le dijo Martín:"). The books have no lists, so "¿" and "¡" after the hyphen could not be measured and are not taken as dialogue.
+The mark of a list must not be taken for a dialogue dash. "- " was put before 39,376 paragraphs and sentences of narration, 17,733 of them with " - " in place of their first comma: 153 were flagged, all with a verb of speech right after a later hyphen ("- Al subir Bautista - le dijo Martín:"). The books have no lists, so "¿" and "¡" after the hyphen could not be measured and are not taken as dialogue.
 
 ## Alerts lost and gained from 0.2.0 to 0.2.1
 The 25 books have 18,402 alerts with 0.2.0 and 18,400 with 0.2.1; the parity sentences, the same 3,615. None was gained. The two lost were right:
