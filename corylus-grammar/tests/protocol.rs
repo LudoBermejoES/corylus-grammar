@@ -165,6 +165,34 @@ fn the_text_is_not_in_the_log() {
     }
 }
 
+/// Sentences with one mistake each, in [[ ]]. LanguageTool 6.6 without spelling finds the same number.
+#[test]
+fn common_mistakes_are_found() {
+    let files = [("es", include_str!("errors/es.txt"), 22), ("en", include_str!("errors/en.txt"), 23)];
+    for (lang, sentences, expected) in files {
+        let plain = |line: &str| line.replace("[[", "").replace("]]", "");
+        let input = sentences.lines().enumerate().map(|(i, line)| request(i, lang, &plain(line)));
+        let answers = match session(lang, input.collect()) {
+            Some(output) => lines(&output),
+            None => continue,
+        };
+        let missed: Vec<_> = sentences
+            .lines()
+            .zip(&answers[1..])
+            .filter(|(line, answer)| {
+                let units = |text: &str| text.encode_utf16().count() as u64;
+                let (before, after) = line.split_once("[[").unwrap();
+                let from = units(before);
+                let to = from + units(after.split("]]").next().unwrap());
+                let found = answer["matches"].as_array().unwrap();
+                !found.iter().any(|m| m["start"].as_u64() < Some(to) && Some(from) < m["end"].as_u64())
+            })
+            .map(|(line, _)| line)
+            .collect();
+        assert_eq!((sentences.lines().count(), 30 - missed.len()), (30, expected), "{}: {:#?}", lang, missed);
+    }
+}
+
 #[test]
 fn an_output_that_closes_ends_the_program() {
     let path = format!("{}/en.cgd", STORAGE);
