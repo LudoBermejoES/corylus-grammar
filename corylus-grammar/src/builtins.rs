@@ -16,6 +16,8 @@ pub(crate) struct TextRuleContext {
     pub prev_last_token: Option<String>,
     /// The previous sentence looked like a numbered list item ("1. foo").
     pub prev_numbered_list: bool,
+    /// The previous sentence, with the spaces after it.
+    pub previous_text: String,
     /// For rules that ask whether a suggestion is a word the tagger knows.
     pub tagger: Option<std::sync::Arc<crate::tokenizer::tag::Tagger>>,
     /// This sentence's share of the matches found over the whole text; `None` when the
@@ -31,6 +33,7 @@ impl Default for TextRuleContext {
             is_only_sentence: false,
             prev_last_token: None,
             prev_numbered_list: false,
+            previous_text: String::new(),
             tagger: None,
             unpaired: None,
             text_level: Vec::new(),

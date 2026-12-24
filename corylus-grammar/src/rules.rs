@@ -220,22 +220,44 @@ fn clean_overlapping(suggestions: Vec<Suggestion>, lang: Option<&str>) -> Vec<Su
     clean
 }
 
-/// Keeps one of each set of overlapping matches. The pronoun ones are added at the end, where
-/// there is no other: Corylus can hide them, and a hidden match must not remove a visible one.
-fn clean_all(suggestions: Vec<Suggestion>, lang: Option<&str>) -> Vec<Suggestion> {
-    let clean = |found| clean_overlapping(filter_same_group(found), lang);
-    let (pronouns, others): (Vec<_>, Vec<_>) =
-        suggestions.into_iter().partition(|s| s.source().starts_with("CORYLUS_PRONOUNS/"));
-    let mut kept = clean(others);
-    for pronoun in clean(pronouns) {
-        let span = pronoun.span().char();
-        let after = kept.partition_point(|k| k.span().char().start <= span.start);
-        let before_ends = after == 0 || kept[after - 1].span().char().end <= span.start;
-        if before_ends && kept.get(after).map_or(true, |next| span.end <= next.span().char().start) {
-            kept.insert(after, pronoun);
-        }
+/// Categories that Corylus can hide: a hidden match must not have removed a visible one.
+const HIDEABLE: [&str; 2] = ["CORYLUS_PRONOUNS/", "CORYLUS_REDUNDANCY/"];
+
+/// Keeps one of each set of overlapping matches. Those of a hideable category stay only
+/// where they overlap no other rule's, and never decide which of the others stays.
+fn clean_all(mut suggestions: Vec<Suggestion>, lang: Option<&str>) -> Vec<Suggestion> {
+    let mut hideable = Vec::new();
+    for category in HIDEABLE {
+        let (found, others): (Vec<_>, Vec<_>) =
+            suggestions.into_iter().partition(|s| s.source().starts_with(category));
+        hideable.extend(clean_overlapping(filter_same_group(found), lang));
+        suggestions = others;
+    }
+    let mut kept = clean_overlapping(filter_same_group(suggestions), lang);
+    hideable.retain(|h| {
+        let h = h.span().char();
+        kept.iter().all(|k| k.span().char().end <= h.start || h.end <= k.span().char().start)
+    });
+    if !hideable.is_empty() {
+        kept.append(&mut hideable);
+        kept.sort_by_key(|s| s.span().char().start);
     }
     kept
+}
+
+/// Whether a verb of speech that starts with a capital after a dash belongs to the speech before
+/// it. The pattern does not see a line break, which starts the line of another speaker, nor the
+/// sentence before (`previous`), which the last sub-rule needs.
+fn comments_the_speech(source: &str, previous: &str, before: &str) -> bool {
+    let sub_rule = match source.strip_prefix("CORYLUS_DIALOGUE/DIALOGO_VERBO_EN_MAYUSCULA/") {
+        Some(sub_rule) => sub_rule,
+        None => return true,
+    };
+    let text = format!("{}{}", previous, before);
+    let text = text.trim_end_matches(&['—', '–', '-'][..]);
+    let speech = text.trim_end();
+    !text[speech.len()..].contains(&['\n', '\r'][..])
+        && (sub_rule == "0" || speech.ends_with(&['?', '!', '…'][..]) || speech.ends_with("..."))
 }
 
 impl Rules {
@@ -626,6 +648,12 @@ impl Rules {
             });
         }
 
+        let start = plain_sentence.span().byte().start;
+        output.retain(|(_, s)| {
+            let before = &plain_sentence.text()[..s.span().byte().start - start];
+            comments_the_speech(s.source(), &ctx.previous_text, before)
+        });
+
         for (i, suggestion) in self.builtin_suggestions(plain_sentence, ctx, run.clock)
             .into_iter()
             .chain(ctx.text_level.iter().cloned())
@@ -879,6 +907,7 @@ impl Rules {
                 is_only_sentence: sentences.len() == 1,
                 prev_last_token: prev_last_token.clone(),
                 prev_numbered_list,
+                previous_text: i.checked_sub(1).map_or("", |i| sentences[i].text()).to_string(),
                 tagger: Some(tokenizer.tagger().clone()),
                 unpaired: unpaired.as_ref().map(|found| in_sentence(found)),
                 text_level: in_sentence(&text_level),
@@ -1047,7 +1076,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_pronoun_match_removes_no_other() {
+    fn a_match_that_can_be_hidden_removes_no_other() {
         let of = |source: &str, chars: std::ops::Range<usize>| {
             Suggestion::new(source.into(), String::new(), Span::new(chars.clone(), chars), vec!["x".into()])
         };
@@ -1056,14 +1085,16 @@ mod tests {
             found.iter().map(|s| s.source().to_string()).collect()
         };
         assert_eq!(ids(clean_all(others(), Some("es"))), ["A/B/1"]);
-        // between two of one group, and longer than both
-        let mut found = others();
-        found.insert(1, of("CORYLUS_PRONOUNS/P/0", 2..30));
-        assert_eq!(ids(clean_all(found, Some("es"))), ["A/B/1"]);
-        // where there is no other, it stays in its place
-        let mut found = others();
-        found.push(of("CORYLUS_PRONOUNS/P/0", 9..11));
-        found.push(of("A/C/0", 12..14));
-        assert_eq!(ids(clean_all(found, Some("es"))), ["A/B/1", "CORYLUS_PRONOUNS/P/0", "A/C/0"]);
+        for own in ["CORYLUS_PRONOUNS/P/0", "CORYLUS_REDUNDANCY/P/0"] {
+            // between two of one group, and longer than both
+            let mut found = others();
+            found.insert(1, of(own, 2..30));
+            assert_eq!(ids(clean_all(found, Some("es"))), ["A/B/1"]);
+            // where there is no other, it stays in its place
+            let mut found = others();
+            found.push(of(own, 9..11));
+            found.push(of("A/C/0", 12..14));
+            assert_eq!(ids(clean_all(found, Some("es"))), ["A/B/1", own, "A/C/0"]);
+        }
     }
 }
