@@ -220,6 +220,24 @@ fn clean_overlapping(suggestions: Vec<Suggestion>, lang: Option<&str>) -> Vec<Su
     clean
 }
 
+/// Keeps one of each set of overlapping matches. The pronoun ones are added at the end, where
+/// there is no other: Corylus can hide them, and a hidden match must not remove a visible one.
+fn clean_all(suggestions: Vec<Suggestion>, lang: Option<&str>) -> Vec<Suggestion> {
+    let clean = |found| clean_overlapping(filter_same_group(found), lang);
+    let (pronouns, others): (Vec<_>, Vec<_>) =
+        suggestions.into_iter().partition(|s| s.source().starts_with("CORYLUS_PRONOUNS/"));
+    let mut kept = clean(others);
+    for pronoun in clean(pronouns) {
+        let span = pronoun.span().char();
+        let after = kept.partition_point(|k| k.span().char().start <= span.start);
+        let before_ends = after == 0 || kept[after - 1].span().char().end <= span.start;
+        if before_ends && kept.get(after).map_or(true, |next| span.end <= next.span().char().start) {
+            kept.insert(after, pronoun);
+        }
+    }
+    kept
+}
+
 impl Rules {
     /// Creates a new rule set from a path to a binary.
     ///
@@ -694,10 +712,7 @@ impl Rules {
                             && s.source().starts_with(&format!("{}_", id)))
                 })
                 .collect(),
-            None => clean_overlapping(
-                filter_same_group(suggestions),
-                self.builtin_lang.as_deref(),
-            ),
+            None => clean_all(suggestions, self.builtin_lang.as_deref()),
         }
     }
 
@@ -1024,5 +1039,31 @@ where
             regex_rules: Vec::new(),
             american: Vec::new(),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_pronoun_match_removes_no_other() {
+        let of = |source: &str, chars: std::ops::Range<usize>| {
+            Suggestion::new(source.into(), String::new(), Span::new(chars.clone(), chars), vec!["x".into()])
+        };
+        let others = || vec![of("A/B/1", 0..4), of("A/B/0", 3..9)];
+        let ids = |found: Vec<Suggestion>| -> Vec<String> {
+            found.iter().map(|s| s.source().to_string()).collect()
+        };
+        assert_eq!(ids(clean_all(others(), Some("es"))), ["A/B/1"]);
+        // between two of one group, and longer than both
+        let mut found = others();
+        found.insert(1, of("CORYLUS_PRONOUNS/P/0", 2..30));
+        assert_eq!(ids(clean_all(found, Some("es"))), ["A/B/1"]);
+        // where there is no other, it stays in its place
+        let mut found = others();
+        found.push(of("CORYLUS_PRONOUNS/P/0", 9..11));
+        found.push(of("A/C/0", 12..14));
+        assert_eq!(ids(clean_all(found, Some("es"))), ["A/B/1", "CORYLUS_PRONOUNS/P/0", "A/C/0"]);
     }
 }
