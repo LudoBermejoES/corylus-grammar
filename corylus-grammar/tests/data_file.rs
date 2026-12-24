@@ -117,7 +117,11 @@ fn a_file_gives_the_alerts_of_its_parts() {
         ("es", "Hay que esperar turno, dado a que en muchas ciudades la oferta es menor."),
         ("en", "She was not been here since Monday. So, the whistle blower left."),
     ] {
-        if stored(&format!("{}.cgd", lang), 1).is_none() {
+        // The separate parts are build intermediates, absent when the .cgd comes from a release.
+        if ["{}.cgd", "{}_rules.bin", "{}_tokenizer.bin"]
+            .iter()
+            .any(|name| stored(&name.replace("{}", lang), 1).is_none())
+        {
             continue;
         }
         let data = open(&Path::new(STORAGE).join(format!("{}.cgd", lang))).unwrap();
