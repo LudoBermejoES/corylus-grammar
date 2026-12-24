@@ -39,7 +39,19 @@ longer still. A text whose sentences are not all read by the limit gets no match
 on the whole text need them all. A rule that is cut gives no matches: without its antipatterns they
 could be false. A regex match sees 4096 bytes after its start at least and 8192 at most, because
 Oniguruma cannot be stopped inside one search: a longer pair of parentheses can be split into
-sentences. Alternative rejected: kill only, which loses the matches already found.
+sentences. A search that reaches the step limit counts as no match and the answer still says
+`complete`: it did not happen in the 36,210 parity sentences nor in 144,184 words of novels, only in
+texts such as 18,000 opening parentheses. Alternative rejected: kill only, which loses the matches
+already found.
+
+The sentences of a text are checked at the same time, one per thread; the rules of one sentence share
+the free threads. Reason: disambiguation changes the sentence rule by rule, and sharing out that work
+took longer than doing it. Measured on paragraphs of 800 to 1,000 characters of two novels:
+
+| | Median | 95th percentile | Maximum |
+|---|---:|---:|---:|
+| es | 8 ms | 13 ms | 31 ms |
+| en | 15 ms | 20 ms | 42 ms |
 
 **6. Spelling and variant rules.** The engine has no spelling rules. A request with `variant` runs two
 sets of rules for that request only:
@@ -90,7 +102,7 @@ Protocol version **1**. The data format is **1**. Both are reported by `--versio
   nothing on stdout.
 - `--version` prints one line and exits 0 without reading stdin:
 
-      corylus-grammar 0.2.1 protocol 1 format 1
+      corylus-grammar 0.2.2 protocol 1 format 1
 
 - Without `--version`, the engine reads the data file (section "Data file"). On success it writes the
   hello line. On failure it writes one error line with `"id":null` and exits 2.
@@ -106,7 +118,7 @@ Protocol version **1**. The data format is **1**. Both are reported by `--versio
 
 ### Hello (engine to client)
 
-    {"type":"hello","protocol":1,"engine":"0.2.1","format":1,"lang":"es","rules":"6.9-20261221"}
+    {"type":"hello","protocol":1,"engine":"0.2.2","format":1,"lang":"es","rules":"6.9-20261221"}
 
 Sent once, after the data file loaded. The client waits up to 10 s for it.
 
@@ -199,7 +211,7 @@ failed.
 
 ### Example session (engine lines start with `<`, client lines with `>`)
 
-    < {"type":"hello","protocol":1,"engine":"0.2.1","format":1,"lang":"es","rules":"6.9-20261221"}
+    < {"type":"hello","protocol":1,"engine":"0.2.2","format":1,"lang":"es","rules":"6.9-20261221"}
     > {"id":"1","lang":"es","text":"Hola.","timeLimitMs":3000}
     < {"type":"result","id":"1","complete":true,"matches":[]}
     > this is not json
@@ -263,6 +275,8 @@ None. The repository is new. Corylus gets the engine through its module (`own-gr
 
 ## Open Questions
 
+- **Owner: Ludo.** Median time per paragraph in English: 15 ms, over the 10 ms of the `memory-use` spec. Proposed: a limit
+  of 20 ms for English, which the writer does not notice, because Corylus waits for a pause in typing before it checks.
 - **Owner: Ludo.** Accept LGPL 2.1 or later for the whole program and data, with the source offered
   (licensing). Blocks the public release only.
 - **Owner: Ludo.** The [Abogado] points of the study: the separation as a separate program (mere

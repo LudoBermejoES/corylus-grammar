@@ -42,6 +42,15 @@ python3 build/parity/test_parity.py
 A change that must not alter the output (speed, memory) does not need LanguageTool: run `scripts/dev/memory.sh` with the
 `check_server` of before and the new one on a text of your own, and compare the checksums.
 
+Two more comparisons, of the shipped program with its `.cgd` files:
+
+```bash
+# with nlprule 04baf06: its check_server and its storage directory
+python3 build/parity/previous.py es ../nlprule/target/release/check_server ../nlprule/storage
+# matches on correct prose, without spelling: words per book, and the books
+python3 build/parity/prose.py es "$LT" 10000 book1.txt book2.txt
+```
+
 The answers of the LanguageTool server are kept in `target/parity/lt-cache.sqlite` (per release, language and text),
 so only the first run with a release asks for them. Delete the file to ask again.
 
