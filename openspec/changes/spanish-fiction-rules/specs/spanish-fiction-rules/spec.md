@@ -25,6 +25,18 @@ The engine SHALL flag, in Spanish, a hyphen or short dash used as a dialogue das
 - **WHEN** the text is "—¿Vienes?", a line break and "—Contesté ayer."
 - **THEN** no alert of these rules is given
 
+#### Scenario: Hyphen with a space in dialogue
+- **WHEN** the text is "- Hola - dijo Ana."
+- **THEN** "- Hola" is flagged with "—Hola", and "- dijo" with "—dijo"
+
+#### Scenario: Item of a list
+- **WHEN** the text is "- pan", "- 2 huevos" or "- Comprar pan - urgente"
+- **THEN** no alert of these rules is given
+
+#### Scenario: Closing dash
+- **WHEN** the text is "—Hola —dijo Ana. — Es tarde."
+- **THEN** no alert of these rules is given
+
 #### Scenario: Correct dialogue
 - **WHEN** the text is "—¿Vienes? —dijo Ana—. Es tarde."
 - **THEN** no alert of these rules is given
@@ -41,7 +53,7 @@ The engine SHALL flag redundancies such as "subir arriba", "bajar abajo", "entra
 - **THEN** no alert of these rules is given
 
 ### Requirement: Pronoun usage
-The engine SHALL flag laísmo and loísmo where the sentence makes the indirect object certain, and leísmo for a plural direct object. These alerts SHALL have their own category.
+The engine SHALL flag laísmo and loísmo where the sentence makes the indirect object certain, and leísmo for a plural direct object in the narrator's words, where "les" cannot be "ustedes". These alerts SHALL have their own category.
 
 #### Scenario: Laísmo
 - **WHEN** the text is "La dije que viniera pronto."
@@ -50,6 +62,14 @@ The engine SHALL flag laísmo and loísmo where the sentence makes the indirect 
 #### Scenario: Direct object
 - **WHEN** the text is "La verdad la dije yo."
 - **THEN** no alert of these rules is given
+
+#### Scenario: Polite plural
+- **WHEN** the text is "—Señoras, nadie les ve."
+- **THEN** no alert of these rules is given
+
+#### Scenario: Leísmo in narration
+- **WHEN** the text is "Cuando llegaron, nadie les conocía."
+- **THEN** "les" is flagged with "los" and "las"
 
 #### Scenario: Accepted leísmo
 - **WHEN** the text is "A Pedro le vieron ayer."
