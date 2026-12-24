@@ -90,7 +90,7 @@ Protocol version **1**. The data format is **1**. Both are reported by `--versio
   nothing on stdout.
 - `--version` prints one line and exits 0 without reading stdin:
 
-      corylus-grammar 0.2.0 protocol 1 format 1
+      corylus-grammar 0.2.1 protocol 1 format 1
 
 - Without `--version`, the engine reads the data file (section "Data file"). On success it writes the
   hello line. On failure it writes one error line with `"id":null` and exits 2.
@@ -106,7 +106,7 @@ Protocol version **1**. The data format is **1**. Both are reported by `--versio
 
 ### Hello (engine to client)
 
-    {"type":"hello","protocol":1,"engine":"0.2.0","format":1,"lang":"es","rules":"6.9-20261221"}
+    {"type":"hello","protocol":1,"engine":"0.2.1","format":1,"lang":"es","rules":"6.9-20261221"}
 
 Sent once, after the data file loaded. The client waits up to 10 s for it.
 
@@ -199,7 +199,7 @@ failed.
 
 ### Example session (engine lines start with `<`, client lines with `>`)
 
-    < {"type":"hello","protocol":1,"engine":"0.2.0","format":1,"lang":"es","rules":"6.9-20261221"}
+    < {"type":"hello","protocol":1,"engine":"0.2.1","format":1,"lang":"es","rules":"6.9-20261221"}
     > {"id":"1","lang":"es","text":"Hola.","timeLimitMs":3000}
     < {"type":"result","id":"1","complete":true,"matches":[]}
     > this is not json

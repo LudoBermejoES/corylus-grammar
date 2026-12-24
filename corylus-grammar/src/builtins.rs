@@ -18,6 +18,11 @@ pub(crate) struct TextRuleContext {
     pub prev_numbered_list: bool,
     /// The previous sentence, with the spaces after it.
     pub previous_text: String,
+    /// The line of this sentence, read up to its start.
+    pub line: crate::dialogue::Line,
+    /// The text opens with a hyphen and a space, and no comment of the narrator shows that it is
+    /// dialogue, as in "- Hola - dijo Ana".
+    pub is_list_item: bool,
     /// For rules that ask whether a suggestion is a word the tagger knows.
     pub tagger: Option<std::sync::Arc<crate::tokenizer::tag::Tagger>>,
     /// This sentence's share of the matches found over the whole text; `None` when the
@@ -34,6 +39,8 @@ impl Default for TextRuleContext {
             prev_last_token: None,
             prev_numbered_list: false,
             previous_text: String::new(),
+            line: Default::default(),
+            is_list_item: false,
             tagger: None,
             unpaired: None,
             text_level: Vec::new(),

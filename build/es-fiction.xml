@@ -7,23 +7,27 @@
   <!ENTITY decir_b "decir|preguntar|responder|contestar|replicar|gritar|susurrar|jurar|rogar|suplicar">
   <!-- not a verb: "la pregunta que", and "las ordenes", "la suplica" without their accent; "dije" is also a jewel -->
   <!ENTITY nombre '<exception regexp="yes" postag="N.*|A.*" postag_regexp="yes">(?!dije$).*</exception><exception regexp="yes">ordenes|suplicas?|replicas?</exception>'>
+  <!ENTITY vocativo "señor[ae]s|señoritas|señoritos|damas|caballeros|amig[oa]s|compañer[oa]s|camaradas|herman[oa]s|hij[oa]s|chic[oa]s|muchach[oa]s|niñ[oa]s">
 ]>
 <!-- Own rules for Spanish fiction, merged after LanguageTool's by make_build_dirs.py.
      The first part of a rule id is the category that Corylus reads. -->
 <rules lang="es">
   <category id="CORYLUS_DIALOGUE" name="Puntuación de diálogos" type="typographical">
     <rulegroup id="DIALOGO_ESPACIO_TRAS_RAYA" name="espacio tras la raya de apertura">
+      <!-- src/rules.rs keeps this one only at the start of a line. In a text that opens with a hyphen
+           and a space, the three need DIALOGO_INCISO: without it, that is the item of a list -->
       <rule>
         <pattern>
           <token postag="SENT_START"/>
           <marker>
-            <token>—</token>
-            <token spacebefore="yes"><exception regexp="yes">[—–-]</exception></token>
+            <token regexp="yes">[—–−‒-]</token>
+            <token spacebefore="yes"><exception regexp="yes">[—–−‒-]</exception></token>
           </marker>
         </pattern>
         <message>La raya que abre un diálogo va pegada a lo que sigue: <suggestion>—\3</suggestion>.</message>
         <example correction="—Hola"><marker>— Hola</marker> —dijo Ana.</example>
         <example correction="—¿"><marker>— ¿</marker>Vienes?</example>
+        <example correction="—Hola"><marker>- Hola</marker> - dijo Ana.</example>
         <example>—Hola —dijo Ana.</example>
         <example>—Hola, dijo Ana.— Es tarde.</example>
       </rule>
@@ -54,6 +58,37 @@
         <message>La raya que abre el inciso va pegada a lo que sigue: <suggestion>—\3</suggestion>.</message>
         <example correction="—le">—¡Vete! <marker>— le</marker> gritó Ana.</example>
         <example>—¡Vete! —le gritó Ana.</example>
+      </rule>
+    </rulegroup>
+
+    <!-- off: they give no alert, src/rules.rs asks them whether a line is dialogue or the item of
+         a list -->
+    <rulegroup id="DIALOGO_INCISO" name="- Hola - dijo Ana" default="off">
+      <!-- a form that is also an order or a noun is left out: "- Comprar pan - pide factura" -->
+      <rule>
+        <pattern>
+          <token regexp="yes">[—–−‒-]</token>
+          <token min="0" regexp="yes">me|te|se|le|les|nos|os</token>
+          <token inflected="yes" regexp="yes" postag="V.I[SIP][13].*" postag_regexp="yes">&decir;<exception postag="V.M.*" postag_regexp="yes"/>&nombre;<exception scope="next" regexp="yes">que|si</exception></token>
+        </pattern>
+        <message>Inciso del narrador: <suggestion>—</suggestion>.</message>
+        <example correction="—">- Hola <marker>- dijo</marker> Ana.</example>
+        <example correction="—">- ¡Vete! <marker>- le gritó</marker> Ana.</example>
+        <example>- Comprar pan - urgente.</example>
+        <example>- Comprar pan - pide factura.</example>
+        <example>- Ana - dijo que no viene.</example>
+      </rule>
+      <!-- unless who speaks comes next -->
+      <rule>
+        <pattern>
+          <token regexp="yes">[—–−‒-]</token>
+          <token min="0" regexp="yes">me|te|se|le|les|nos|os</token>
+          <token inflected="yes" regexp="yes" postag="V.IP3.*" postag_regexp="yes">&decir;</token>
+          <token case_sensitive="yes" regexp="yes">\p{Lu}\p{Ll}+|él|ella|ellos|ellas</token>
+        </pattern>
+        <message>Inciso del narrador: <suggestion>—</suggestion>.</message>
+        <example correction="—">- ¿Vienes? <marker>- pregunta Leo</marker>.</example>
+        <example>- Comprar pan - pide factura.</example>
       </rule>
     </rulegroup>
 
@@ -261,8 +296,33 @@
 
     <rulegroup id="PRONOMBRE_LEISMO_PLURAL" name="les vieron">
       <antipattern>
-        <token regexp="yes">se|ustedes</token>
+        <token>se</token>
         <token>les</token>
+      </antipattern>
+      <!-- the polite plural, which the Academy accepts. src/rules.rs also drops what is said aloud -->
+      <antipattern>
+        <token skip="-1" regexp="yes">ustedes|uds|vds</token>
+        <token>les</token>
+      </antipattern>
+      <antipattern>
+        <token skip="-1">les</token>
+        <token regexp="yes">ustedes|uds|vds</token>
+      </antipattern>
+      <antipattern>
+        <token postag="SENT_START|_PUNCT.*" postag_regexp="yes"/>
+        <token min="0" regexp="yes">mis|querid[oa]s|estimad[oa]s</token>
+        <token regexp="yes">&vocativo;</token>
+        <token min="0">y</token>
+        <token min="0" regexp="yes">&vocativo;</token>
+        <token skip="-1" regexp="yes">[,:!]</token>
+        <token>les</token>
+      </antipattern>
+      <antipattern>
+        <token skip="-1">les</token>
+        <token>,</token>
+        <token min="0" regexp="yes">mis|querid[oa]s|estimad[oa]s</token>
+        <token regexp="yes">&vocativo;</token>
+        <token regexp="yes">[.,:?!…]</token>
       </antipattern>
       <!-- "les" is the indirect object: something of theirs was killed or found -->
       <antipattern>
@@ -282,6 +342,11 @@
         <example correction="los|las">Cuando llegaron, nadie <marker>les</marker> conocía.</example>
         <example correction="los|las">A los niños <marker>les</marker> vieron ayer.</example>
         <example>A ustedes les vieron ayer.</example>
+        <example>Ustedes saben que nadie les ve.</example>
+        <example>Señoras, nadie les ve.</example>
+        <example>Damas y caballeros, nadie les ve.</example>
+        <example>Nadie les ve, queridos amigos.</example>
+        <example correction="los|las">Las señoras, cansadas, no supieron que nadie <marker>les</marker> veía.</example>
         <example>A Pedro le vieron ayer.</example>
         <example>Se les vio.</example>
         <example>Lloraban al hijo que les mataron.</example>

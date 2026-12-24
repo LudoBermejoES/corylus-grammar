@@ -950,7 +950,9 @@ fn every_own_spanish_rule_is_in_the_data_and_passes_its_examples() {
     assert_eq!(own.len(), source.matches("</rule>").count());
     for rule in own {
         let (right, wrong): (Vec<_>, Vec<_>) = rule.examples().iter().partition(|e| e.suggestion().is_none());
-        assert!(rule.enabled() && !right.is_empty() && !wrong.is_empty(), "{}", rule.id());
+        // these only answer whether a line is dialogue
+        let off = rule.id().to_string().contains("/DIALOGO_INCISO/");
+        assert!(rule.enabled() != off && !right.is_empty() && !wrong.is_empty(), "{}", rule.id());
         assert!(
             rule.test_with_synth_and_data(&tokenizer, rules.synthesizer().map(|x| &**x), Some(rules.filter_data())),
             "{}",

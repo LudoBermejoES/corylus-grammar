@@ -61,7 +61,7 @@ fn the_example_session_runs_as_written() {
 fn the_arguments_are_a_data_file_or_the_version() {
     let run = |args: &[&str]| program().args(args).output().unwrap();
     let version = run(&["--version"]);
-    assert_eq!(version.stdout, b"corylus-grammar 0.2.0 protocol 1 format 1\n");
+    assert_eq!(version.stdout, b"corylus-grammar 0.2.1 protocol 1 format 1\n");
     assert_eq!(version.status.code(), Some(0));
 
     for args in [&[][..], &["--data"], &["--data", "a", "b"], &["--version", "x"], &["es.cgd"]] {
@@ -208,7 +208,23 @@ fn spanish_fiction_rules_flag_what_the_spec_says() {
         ("—Me voy. —Contesté ayer.", &[]),
         ("—¿Vienes? —dijo Ana—. Es tarde.", &[]),
         ("-Leche", &[(dash, 0, "-", &["—"])]),
-        ("- Leche", &[]),
+        // a hyphen with a space: dialogue only with the narrator's comment, else a list
+        ("- Hola - dijo Ana.", &[(dialogue, 0, "- Hola", &["—Hola"]), (dialogue, 7, "- dijo", &["—dijo"])]),
+        ("– Hola – dijo Ana.", &[(dialogue, 0, "– Hola", &["—Hola"]), (dialogue, 7, "– dijo", &["—dijo"])]),
+        ("- Hola -dijo Ana.", &[(dialogue, 0, "- Hola", &["—Hola"]), (dash, 7, "-", &["—"])]),
+        ("- No sé. Mañana - dijo Ana.", &[(dialogue, 0, "- No", &["—No"]), (dialogue, 16, "- dijo", &["—dijo"])]),
+        ("- Es tarde. - dijo Ana.", &[(dialogue, 0, "- Es", &["—Es"])]),
+        ("- ¿Vienes? - pregunta Leo.", &[(dialogue, 0, "- ¿", &["—¿"]), (dialogue, 11, "- pregunta", &["—pregunta"])]),
+        ("- Hola", &[]),
+        ("- pan", &[]),
+        ("- 2 huevos", &[]),
+        ("- Comprar pan - urgente", &[]),
+        ("- Comprar pan - pide factura", &[]),
+        ("- Ana - dijo que no viene", &[]),
+        ("- Contesté el correo", &[]),
+        ("- ¿Quién lo mató?", &[]),
+        ("- pan\n- Hola - dijo Ana.", &[]),
+        ("—Hola —dijo Ana. — Es tarde.", &[]),
         ("Subió arriba para buscar el abrigo.", &[(redundancy, 0, "Subió arriba", &["Subió"])]),
         ("Bajarán abajo.", &[(redundancy, 0, "Bajarán abajo", &["Bajarán"])]),
         ("Que entren adentro.", &[(redundancy, 4, "entren adentro", &["entren"])]),
@@ -222,6 +238,21 @@ fn spanish_fiction_rules_flag_what_the_spec_says() {
         ("LA SUPLICA que hizo no sirvió.", &[]),
         ("A los niños les vieron ayer.", &[(pronouns, 12, "les", &["los", "las"])]),
         ("Lloraban al hijo que les mataron.", &[]),
+        // "les" can be "ustedes": in all that is said aloud, and with a vocative
+        ("—Señoras, nadie les ve.", &[]),
+        ("—Pasen, que nadie les ve.", &[]),
+        ("—Pasen. Aquí nadie les conoce.", &[]),
+        ("—Hola —dijo Ana—. Nadie les ve.", &[]),
+        ("—Adelante. —Señoras, nadie les ve.", &[]),
+        ("Ana dijo: «Calma. Nadie les ve».", &[]),
+        ("Damas y caballeros, nadie les ve.", &[]),
+        ("Nadie les ve, amigos.", &[]),
+        ("A ustedes nadie les ve.", &[]),
+        ("Cuando llegaron, nadie les conocía.", &[(pronouns, 23, "les", &["los", "las"])]),
+        ("—Vámonos —dijo Ana, y nadie les vio.", &[(pronouns, 28, "les", &["los", "las"])]),
+        ("Las señoras, cansadas, vieron que nadie les veía.", &[(pronouns, 40, "les", &["los", "las"])]),
+        ("—¿Y mamá? —la preguntó su hermano.", &[(pronouns, 11, "la", &["le"])]),
+        ("La carta —la contestó ayer— seguía allí.", &[]),
         ("La verdad la dije yo.", &[]),
         ("A Pedro le vieron ayer.", &[]),
     ];
