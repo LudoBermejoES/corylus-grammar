@@ -351,6 +351,9 @@ fn the_dashes_of_dialogue_follow_the_norm() {
         ("—Es tarde —cerró la puerta.", "—Es tarde. —Cerró la puerta."),
         ("—Es tarde. —cerró la puerta.", "—Es tarde. —Cerró la puerta."),
         ("—¡Es tarde! —se levantó y salió.", "—¡Es tarde! —Se levantó y salió."),
+        ("—Me voy ya —se puso en pie—. Es tarde.", "—Me voy ya. —Se puso en pie—. Es tarde."),
+        ("―Es tarde. ―dijo Ana―.", "―Es tarde —dijo Ana."),
+        ("―Es tarde ―Dijo Ana.", "―Es tarde ―dijo Ana."),
         ("—Es tarde —y le dio el abrigo.", "—Es tarde. —Y le dio el abrigo."),
         ("—Es tarde —y luego, más bajo—. ¿Vienes?", "—Es tarde. —Y luego, más bajo—. ¿Vienes?"),
         // what follows the comment
@@ -367,6 +370,19 @@ fn the_dashes_of_dialogue_follow_the_norm() {
         ("—😀 Es tarde —dijo Ana—.\n—No.", "—😀 Es tarde —dijo Ana.\n—No."),
     ];
     let correct = [
+        // examples of the "raya" entry of the Diccionario panhispánico de dudas
+        "Esperaba a Emilio ―un gran amigo―. Lamentablemente, no vino.",
+        "―Espero que todo salga bien ―dijo Azucena con gesto ilusionado.",
+        "―Lo principal es sentirse viva ―añadió Pilar―. Afortunada o desafortunada, pero viva.",
+        "―¡Qué le vamos a hacer! ―exclamó resignada doña Patro.",
+        "―Está bien ―dijo Carlos―; lo haré, pero que sea la última vez que me lo pides.",
+        "―No se moleste. ―Cerró la puerta y salió de mala gana.",
+        "―Me voy ya. ―Se puso en pie con gesto decidido―. No hace falta que me acompañe. Conozco el camino.",
+        "―¡Esto que has hecho ―gritó― es una auténtica locura!",
+        "―Solo nos queda esto ―le enseñó unos pocos billetes― para el resto del viaje.",
+        "―Anoche estuve en una fiesta ―me confesó, y añadió―: Conocí a personas muy interesantes.",
+        "― no refugiarse debajo de un árbol;",
+        "—Vendrá Emilio —un gran amigo—.",
         "—Es tarde. —Y luego, más bajo—: ¿Vienes?",
         "—Si quieres, ven —dijo sonriendo.",
         "—Bueno —dijo apoyándose en la puerta—, si no te molesta…",

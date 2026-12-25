@@ -97,7 +97,8 @@ const SPEECH: &[&str] = &[
 const ACTIONS: &[&str] = &[
     "abrir", "acercar", "alejar", "apagar", "apartar", "asomar", "beber", "bajar", "caminar", "cerrar", "coger",
     "correr", "cruzar", "encender", "encoger", "entrar", "girar", "guardar", "levantar", "mirar", "sacar", "salir",
-    "sentar", "subir",
+    "sentar", "subir", "abrazar", "agarrar", "alzar", "arrojar", "besar", "detener", "empujar", "entregar", "inclinar",
+    "parar", "poner", "quitar", "tender", "tirar",
 ];
 
 const ABBREVIATIONS: &[&str] = &["etc", "ud", "uds", "vd", "vds", "uu", "sr", "sra", "srta", "dr", "dra", "jr", "cía", "no", "núm"];
@@ -295,20 +296,26 @@ impl<'a> Reader<'a> {
         const USELESS: &str = "Si nadie habla después del inciso, no se cierra con raya.";
         const MARK: &str = "La puntuación de lo dicho va justo detrás de la raya que cierra el inciso.";
         let before = self.at(dash - 1);
+        // "—Vendrá Emilio —un gran amigo—.": the comment is of who speaks, and keeps its dash
+        let narrator = self.at(opened + 1).is_uppercase()
+            || (opened..dash).any(|i| self.word_is(i, |_, pos| is_narrated(pos)));
         let next = match next {
             Some(next) => next,
-            None => return self.add("DIALOGO_RAYA_DE_CIERRE", USELESS, dash, dash + 1, &[""]),
+            None if narrator => return self.add("DIALOGO_RAYA_DE_CIERRE", USELESS, dash, dash + 1, &[""]),
+            None => return,
         };
         let after = self.at(next);
         if after == '.' && next + 1 == end {
+            if !narrator {
+                return;
+            }
             return self.add("DIALOGO_RAYA_DE_CIERRE", USELESS, dash, end, &[if before == '.' { "" } else { "." }]);
         }
         let glued = next == dash + 1;
         let space = if glued { " " } else { "" };
         if ".,;:".contains(before) && !(before == '.' && self.is_no_full_stop(dash - 1)) {
             // "para usted.—¿Y de qué son?", in old books, is the next speaker
-            let narrated = !glued || (opened..dash).any(|i| self.word_is(i, |_, pos| is_narrated(pos)));
-            if (after.is_alphanumeric() || "¿¡".contains(after)) && narrated {
+            if (after.is_alphanumeric() || "¿¡".contains(after)) && (narrator || !glued) {
                 let to = format!("—{}{}", before, space);
                 self.add("DIALOGO_PUNTUACION_TRAS_INCISO", MARK, dash - 1, dash + 1, &[&to]);
             }

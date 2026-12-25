@@ -106,7 +106,7 @@ Two builds gave the same bytes.
 | Rule | Alerts | Read | False |
 |---|---:|---:|---:|
 | `DIALOGO_INCISO_SIN_VERBO_DE_HABLA` | 48 | 30 | 0 |
-| `DIALOGO_PUNTUACION_TRAS_INCISO` | 33 | 26 | 2 |
+| `DIALOGO_PUNTUACION_TRAS_INCISO` | 35 | 26 | 2 |
 | `DIALOGO_RAYA_DE_CIERRE` | 4 | 4 | 0 |
 | `DIALOGO_ESPACIO_ANTES_DE_RAYA` | 2 | 2 | 0 |
 | `DIALOGO_PUNTO_ANTES_DE_INCISO` | 1 | 1 | 0 |

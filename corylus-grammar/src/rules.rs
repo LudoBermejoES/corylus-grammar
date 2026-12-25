@@ -864,14 +864,17 @@ impl Rules {
         out
     }
 
-    /// Whether a text opens with a hyphen and a space, and its first line has no comment of the
+    /// Whether a text opens with a dash and a space, and its first line has no comment of the
     /// narrator: that is the item of a list and not dialogue.
     fn is_list_item(&self, text: &str, sentences: &[Sentence], run: Run) -> bool {
         let line = text.trim_start();
         let mut start = line.chars();
-        if !start.next().map_or(false, |c| c != '—' && crate::dialogue::DASHES.contains(&c))
-            || !start.next().map_or(false, char::is_whitespace)
-        {
+        let dash = start.next().unwrap_or(' ');
+        if !crate::dialogue::DASHES.contains(&dash) || !start.next().map_or(false, char::is_whitespace) {
+            return false;
+        }
+        // the Academy writes "— expresiva," in a list; "— Hola" is dialogue more often
+        if dash == '—' && !start.find(|c| !c.is_whitespace()).map_or(false, char::is_lowercase) {
             return false;
         }
         let opening = text.len() - line.len();
@@ -898,6 +901,10 @@ impl Rules {
     ) -> Vec<Suggestion> {
         if text.is_empty() {
             return Vec::new();
+        }
+        // the horizontal bar, which some use for the dash, has the same length in UTF-8 and UTF-16
+        if self.builtin_lang.as_deref() == Some("es") && text.contains('―') {
+            return self.suggest_selected(&text.replace('―', "—"), tokenizer, run);
         }
 
         use crate::rule::post_filter::PostFilter;

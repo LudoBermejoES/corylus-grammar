@@ -68,6 +68,14 @@ In a Spanish line that opens with a dash, the engine SHALL flag, with a correcti
 - **WHEN** the text is "—Es tarde —dijo Ana—."
 - **THEN** the correction gives "—Es tarde —dijo Ana."
 
+#### Scenario: Comment of the one who speaks
+- **WHEN** the text is "—Vendrá Emilio —un gran amigo—."
+- **THEN** no alert of these rules is given
+
+#### Scenario: Horizontal bar
+- **WHEN** the dashes of a text are "―"
+- **THEN** it has the same alerts as with "—"
+
 #### Scenario: Comment inside a sentence
 - **WHEN** the text is "—El problema —dijo Ana— es el dinero."
 - **THEN** no alert of these rules is given

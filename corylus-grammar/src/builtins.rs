@@ -20,7 +20,7 @@ pub(crate) struct TextRuleContext {
     pub previous_text: String,
     /// The line of this sentence, read up to its start.
     pub line: crate::dialogue::Line,
-    /// The text opens with a hyphen and a space, and no comment of the narrator shows that it is
+    /// The text opens with a dash and a space, and no comment of the narrator shows that it is
     /// dialogue, as in "- Hola - dijo Ana".
     pub is_list_item: bool,
     /// For rules that ask whether a suggestion is a word the tagger knows.

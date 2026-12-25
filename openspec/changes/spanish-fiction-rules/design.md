@@ -21,7 +21,9 @@ Spanish public-domain prose, at least 50,000 words from three or more books, kep
 - That text does reach the engine. Corylus sends one paragraph at a time. It turns "- " into a list when it is typed or read from a file, and the hyphen is not in the text; but text pasted with "- " stays a paragraph and is saved as "\- ", and "– " is never a list. Items of a pasted list arrive in the same way.
 - "les" is flagged only in the narrator's words. In what is said aloud it can always be "ustedes": after the dash, or between quotation marks. In narration it is not flagged with "ustedes" or with a vocative such as "señoras," in the sentence.
 
-- The dashes around the comment of the narrator are read in Rust, `dialogue.rs`, over the whole line: a pattern sees one sentence, and ". —" ends it. The norm is that of the Academy, taken from the article "Raya (puntuación)" of the Spanish Wikipedia, because rae.es refuses automated reading.
+- The dashes around the comment of the narrator are read in Rust, `dialogue.rs`, over the whole line: a pattern sees one sentence, and ". —" ends it. The norm is the "raya" entry of the Diccionario panhispánico de dudas, 2nd edition, sections 2.1, 2.3 and 3. Its examples are test cases.
+- That entry writes the dash as "―", the horizontal bar. The engine reads it as "—", and its corrections give "—".
+- "— expresiva," is the item of a list, as in section 3.2; "— La entonación es clara." looks like dialogue with a space and is flagged.
 
 ## 6. Left out for precision
 - "salir fuera": it also means to leave town.
