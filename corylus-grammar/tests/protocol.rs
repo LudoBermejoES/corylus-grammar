@@ -339,6 +339,70 @@ fn a_line_of_dialogue_starts_with_a_capital() {
     }
 }
 
+/// The text once every alert of the dialogue rules is corrected with its first correction.
+#[test]
+fn the_dashes_of_dialogue_follow_the_norm() {
+    let cases = [
+        // the narrator's comment, with a verb of speech and without it
+        ("—Es tarde. —dijo Ana.", "—Es tarde —dijo Ana."),
+        ("—Es tarde, —le dijo Ana.", "—Es tarde —le dijo Ana."),
+        ("—Es tarde—dijo Ana.", "—Es tarde —dijo Ana."),
+        ("—Es tarde— dijo Ana.", "—Es tarde —dijo Ana."),
+        ("—Es tarde —cerró la puerta.", "—Es tarde. —Cerró la puerta."),
+        ("—Es tarde. —cerró la puerta.", "—Es tarde. —Cerró la puerta."),
+        ("—¡Es tarde! —se levantó y salió.", "—¡Es tarde! —Se levantó y salió."),
+        ("—Es tarde —y le dio el abrigo.", "—Es tarde. —Y le dio el abrigo."),
+        ("—Es tarde —y luego, más bajo—. ¿Vienes?", "—Es tarde. —Y luego, más bajo—. ¿Vienes?"),
+        // what follows the comment
+        ("—Es tarde. —Y luego, más bajo—¿Vienes?", "—Es tarde. —Y luego, más bajo—. ¿Vienes?"),
+        ("—Es tarde —dijo Ana— Vámonos.", "—Es tarde —dijo Ana—. Vámonos."),
+        ("—Es tarde —dijo Ana.— Vámonos.", "—Es tarde —dijo Ana—. Vámonos."),
+        ("—Es tarde —dijo Ana,— vámonos.", "—Es tarde —dijo Ana—, vámonos."),
+        ("—¡Bravo! —dijo Ana— ¡bravo!", "—¡Bravo! —dijo Ana—, ¡bravo!"),
+        ("—El coche —dijo Ana—es de Leo.", "—El coche —dijo Ana— es de Leo."),
+        ("—Es tarde —dijo Ana —. Vámonos.", "—Es tarde —dijo Ana—. Vámonos."),
+        ("—Es tarde —dijo Ana — Vámonos.", "—Es tarde —dijo Ana—. Vámonos."),
+        ("—Es tarde —dijo Ana—.", "—Es tarde —dijo Ana."),
+        ("—Es tarde —dijo Ana—", "—Es tarde —dijo Ana"),
+        ("—😀 Es tarde —dijo Ana—.\n—No.", "—😀 Es tarde —dijo Ana.\n—No."),
+    ];
+    let correct = [
+        "—Es tarde. —Y luego, más bajo—: ¿Vienes?",
+        "—Si quieres, ven —dijo sonriendo.",
+        "—Bueno —dijo apoyándose en la puerta—, si no te molesta…",
+        "—¡Claro que no! —La tomó de la mano y tiró de ella—. Tú nunca molestas.",
+        "—Hace años que no voy… —Ana hizo una pausa—. Tú sí, ¿no?",
+        "—Está bien —dijo Leo; y añadió—: Lo haré.",
+        "—¿Vienes —dijo Ana— o te quedas?",
+        "—El problema —dijo Ana— es el dinero.",
+        "—Mi hermano —y luego el tuyo— vino.",
+        "—Trajo pan, vino, etc. —dijo Ana.",
+        "—Es de EE. UU. —dijo Ana.",
+        "—Este es —dijo Ana— El Quijote.",
+        "—Creo —dijo Ana— Pedro vendrá.",
+        "—Creo —dijo Ana— Zorbanda vendrá.",
+        "—Es tarde —dijo Ana. —Vámonos.",
+        "—Es tarde —contestó Ana, la mayor —la que vivía en Soria— y se fue.",
+        "El coche —dijo Ana— Es de Leo.",
+    ];
+    let all: Vec<_> = cases.iter().copied().chain(correct.iter().map(|text| (*text, *text))).collect();
+    let input = all.iter().enumerate().map(|(i, (text, _))| request(i, "es", text)).collect();
+    let answers = match session("es", input) {
+        Some(output) => lines(&output),
+        None => return,
+    };
+    for ((text, expected), answer) in all.iter().zip(&answers[1..]) {
+        let mut units: Vec<u16> = text.encode_utf16().collect();
+        for m in answer["matches"].as_array().unwrap().iter().rev() {
+            if m["category"] == "CORYLUS_DIALOGUE" {
+                let range = m["start"].as_u64().unwrap() as usize..m["end"].as_u64().unwrap() as usize;
+                units.splice(range, m["replacements"][0].as_str().unwrap().encode_utf16());
+            }
+        }
+        assert_eq!(&String::from_utf16(&units).unwrap(), expected, "{}", text);
+    }
+}
+
 #[test]
 fn an_alert_that_corylus_can_hide_gives_way_to_another() {
     // each text has a redundancy or a pronoun on the words of another alert

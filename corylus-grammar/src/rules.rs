@@ -943,7 +943,7 @@ impl Rules {
         };
 
         let mut text_level =
-            crate::text_rules::matches(&sentences, self.builtin_lang.as_deref(), run.variants, self.filter_data.speller.as_ref(), run.clock);
+            crate::text_rules::matches(text, &sentences, self.builtin_lang.as_deref(), run.variants, self.filter_data.speller.as_ref(), run.clock);
         text_level.extend(self.repeated_matches(&sentences, run));
 
         let mut contexts = Vec::with_capacity(sentences.len());

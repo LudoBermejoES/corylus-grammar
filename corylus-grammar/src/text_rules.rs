@@ -23,13 +23,21 @@ pub(crate) fn ids(lang: Option<&str>) -> &'static [&'static str] {
             "EN_US_SIMPLE_REPLACE",
             "EN_DIACRITICS_REPLACE_ORTHOGRAPHY",
         ],
-        Some("es") => &["SPANISH_WRONG_WORD_IN_CONTEXT"],
+        Some("es") => &[
+            "SPANISH_WRONG_WORD_IN_CONTEXT",
+            "CORYLUS_DIALOGUE/DIALOGO_ESPACIO_ANTES_DE_RAYA/0",
+            "CORYLUS_DIALOGUE/DIALOGO_INCISO_SIN_VERBO_DE_HABLA/0",
+            "CORYLUS_DIALOGUE/DIALOGO_PUNTO_ANTES_DE_INCISO/0",
+            "CORYLUS_DIALOGUE/DIALOGO_PUNTUACION_TRAS_INCISO/0",
+            "CORYLUS_DIALOGUE/DIALOGO_RAYA_DE_CIERRE/0",
+        ],
         _ => &[],
     }
 }
 
 /// The matches of all the sentences of a text.
 pub(crate) fn matches(
+    text: &str,
     sentences: &[Sentence],
     lang: Option<&str>,
     variants: Variants,
@@ -58,6 +66,7 @@ pub(crate) fn matches(
             }
         }
         Some("es") => {
+            run(&|| crate::dialogue::mistakes(text, sentences));
             for sentence in sentences {
                 run(&|| wrong_words_in_context(sentence, &ES_CONTEXT));
             }

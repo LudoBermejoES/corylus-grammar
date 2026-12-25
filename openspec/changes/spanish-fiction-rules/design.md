@@ -21,6 +21,8 @@ Spanish public-domain prose, at least 50,000 words from three or more books, kep
 - That text does reach the engine. Corylus sends one paragraph at a time. It turns "- " into a list when it is typed or read from a file, and the hyphen is not in the text; but text pasted with "- " stays a paragraph and is saved as "\- ", and "– " is never a list. Items of a pasted list arrive in the same way.
 - "les" is flagged only in the narrator's words. In what is said aloud it can always be "ustedes": after the dash, or between quotation marks. In narration it is not flagged with "ustedes" or with a vocative such as "señoras," in the sentence.
 
+- The dashes around the comment of the narrator are read in Rust, `dialogue.rs`, over the whole line: a pattern sees one sentence, and ". —" ends it. The norm is that of the Academy, taken from the article "Raya (puntuación)" of the Spanish Wikipedia, because rae.es refuses automated reading.
+
 ## 6. Left out for precision
 - "salir fuera": it also means to leave town.
 - "volver a repetirlo", with the pronoun attached: correct when something is said for the third time.
@@ -34,7 +36,13 @@ Spanish public-domain prose, at least 50,000 words from three or more books, kep
 - "Comprar pan - pide factura", the item of a real list: its hyphen does not reach the engine, and "- pide" looks like "- pide Ana".
 - "—¿Vienes?" and "—Contesté ayer." on two lines of a file without an empty line between them: Corylus joins them with a space, and "Contesté" looks like the verb of the narrator.
 
+- "—Creo —dijo Ana— Leo vendrá.": "Leo" is also a verb, so it looks like a new sentence.
+
 ## 8. Known mistakes that are not flagged
+- "—Es tarde —dijo Ana. —Vámonos.": it can be the line of another speaker.
+- "—Venga dijo Ana.", without the dash of the comment: "—Eso dijo Ana." is correct.
+- "—Es tarde —sonrió Ana.": many writers use it as a verb of speech.
+- "—Es tarde —entregó el paquete.": the verbs of action are a short list.
 - "- Hola", "- ¿Vienes?", without a comment of the narrator.
 - The hyphen of "- Hola - dijo Ana." when Corylus made a list of it, typed or read from a file: only "- dijo" is flagged.
 - "—A los niños les vieron ayer.": leísmo in what is said aloud.

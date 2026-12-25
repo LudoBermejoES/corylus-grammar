@@ -135,6 +135,8 @@ fn es_static(id: &str) -> Option<i32> {
         "TYPOGRAPHY" | "PRIMER_PRIMERA" | "CONFUSION_ES_SE" => 20,
         // built-in rules of that category; their id does not carry it
         "COMMA_PARENTHESIS_WHITESPACE" | "WHITESPACE_RULE" => 20,
+        // it also covers the comma of "dijo Ana,— es tarde", where the space is not the mistake
+        "DIALOGO_PUNTUACION_TRAS_INCISO" => 21,
         "AGREEMENT_DET_NOUN" => 15,
         "HALLA_HAYA" | "VALLA_VAYA" | "SI_AFIRMACION" | "TE_TILDE2"
         | "AGREEMENT_DET_ADJ" => 10,

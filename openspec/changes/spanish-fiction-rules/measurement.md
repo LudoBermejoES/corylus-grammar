@@ -99,3 +99,24 @@ Two builds gave the same bytes.
 
 ## Capital at the start of a line of dialogue
 `UPPERCASE_SENTENCE_START` also reads the word after the dash that opens a line. In the 12,047 lines that open with a dash in books 2000, 16625, 17013, 17073, 49836 and 61851 it gives 2 alerts, both false: a comment of the narrator in its own paragraph ("—preguntó con vivo interés"), and a section number with a leftover tag ("—ii<sc/>-").
+
+## Dashes around the narrator's comment
+5,937 lines with a comment from the books that put the punctuation after the closing dash: 2000, 13264, 17013, 17340, 49836, 57781, 60464 and 61851. Books with ".—" follow an older norm and are left out. The space that these editions omit before the opening dash was put in by script, so `DIALOGO_ESPACIO_ANTES_DE_RAYA` is measured only with the mistakes put in.
+
+| Rule | Alerts | Read | False |
+|---|---:|---:|---:|
+| `DIALOGO_INCISO_SIN_VERBO_DE_HABLA` | 48 | 30 | 0 |
+| `DIALOGO_PUNTUACION_TRAS_INCISO` | 33 | 26 | 2 |
+| `DIALOGO_RAYA_DE_CIERRE` | 4 | 4 | 0 |
+| `DIALOGO_ESPACIO_ANTES_DE_RAYA` | 2 | 2 | 0 |
+| `DIALOGO_PUNTO_ANTES_DE_INCISO` | 1 | 1 | 0 |
+
+False: a name that is also a common word ("—respondió el cura— Ruy Pérez"), and speakers joined in one paragraph. The rules were narrowed on these same books, so the shares are optimistic.
+
+| Mistake put in | Lines | Flagged |
+|---|---:|---:|
+| No full stop after the closing dash | 1,274 | 1,200 |
+| Punctuation before the closing dash | 3,008 | 2,997 |
+| Space before the closing dash | 3,008 | 3,003 |
+| No space before the comment | 2,369 | 2,369 |
+| Full stop before the verb of speech | 2,299 | 2,148 |

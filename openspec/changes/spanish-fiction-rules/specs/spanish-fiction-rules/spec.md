@@ -45,6 +45,33 @@ The engine SHALL flag, in Spanish, a hyphen or short dash used as a dialogue das
 - **WHEN** the text is "—¿Vienes? —dijo Ana—. Es tarde."
 - **THEN** no alert of these rules is given
 
+### Requirement: Dashes around the narrator's comment
+In a Spanish line that opens with a dash, the engine SHALL flag, with a correction, what goes against the norm around the comment of the narrator:
+- a comment with a verb of speech after a full stop or a comma, or without the space before its dash;
+- a comment without a verb of speech that starts in lower case, when what is said ends there;
+- after the comment, punctuation that is missing or stands before the closing dash;
+- a closing dash with a space before it, glued to the next word, or with no more speech after it.
+
+#### Scenario: Full stop before a verb of speech
+- **WHEN** the text is "—Es tarde. —dijo Ana."
+- **THEN** the correction gives "—Es tarde —dijo Ana."
+
+#### Scenario: Comment that tells an action
+- **WHEN** the text is "—Es tarde —cerró la puerta."
+- **THEN** the correction gives "—Es tarde. —Cerró la puerta."
+
+#### Scenario: No punctuation after the comment
+- **WHEN** the text is "—Es tarde. —Y luego, más bajo—¿Vienes?"
+- **THEN** the closing dash is flagged with "—. " and "—: "
+
+#### Scenario: Useless closing dash
+- **WHEN** the text is "—Es tarde —dijo Ana—."
+- **THEN** the correction gives "—Es tarde —dijo Ana."
+
+#### Scenario: Comment inside a sentence
+- **WHEN** the text is "—El problema —dijo Ana— es el dinero."
+- **THEN** no alert of these rules is given
+
 ### Requirement: Redundancies
 The engine SHALL flag redundancies such as "subir arriba", "bajar abajo", "entrar adentro", "salir afuera" and "volver a repetir" in every tense, with a correction where removing words is enough.
 
