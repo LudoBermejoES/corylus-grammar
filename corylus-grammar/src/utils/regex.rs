@@ -239,19 +239,24 @@ mod regex_impl_onig {
     /// segmentation of an open parenthesis run for seconds and then failed.
     const RETRY_LIMIT: u32 = 100_000;
 
+    /// Steps back in one search, times the bytes it sees: each step back can come after a
+    /// walk to the end. A search cannot ask the time, and with only the limit above one
+    /// took 0.8 s on a Mac and 1.9 s on a slower PC.
+    const SEARCH_WORK: usize = 40_000_000;
+
     /// How far a match can see. The steps forward have no limit of their own, so on a text
     /// of 30,000 characters one search could run for seconds. Only a pair of parentheses or
     /// quotes with more than this between them is read in another way.
     const REACH: usize = 4096;
 
-    fn limits() -> onig::MatchParam {
+    fn limits(in_search: u32) -> onig::MatchParam {
         let mut limits = onig::MatchParam::default();
         limits.set_retry_limit_in_match(RETRY_LIMIT);
         // Safety: `limits` owns the parameters it points to
         unsafe {
             onig_sys::onig_set_retry_limit_in_search_of_match_param(
                 limits.as_raw(),
-                RETRY_LIMIT.into(),
+                in_search.into(),
             );
         }
         limits
@@ -395,7 +400,9 @@ mod regex_impl_onig {
                 // The text itself is cut: a search with a range that ends before the text
                 // also takes that for the end of what a match sees.
                 let part = &text[..end];
-                match self.regex.search_with_param(part, start, end, OPTIONS, Some(&mut region), limits()) {
+                let steps = (SEARCH_WORK / part[start..].len().max(1)).min(RETRY_LIMIT as usize);
+                let limits_here = limits(steps as u32);
+                match self.regex.search_with_param(part, start, end, OPTIONS, Some(&mut region), limits_here) {
                     Ok(Some(at)) if at <= last => return Some(Captures(region, text)),
                     Ok(_) => {}
                     // the limit counts for all the starts together: try them one by one
@@ -403,8 +410,9 @@ mod regex_impl_onig {
                         let starts = (start..=last).filter(|at| text.is_char_boundary(*at));
                         for at in starts.take_while(|_| !is_over()) {
                             let part = &text[..boundary(at + REACH)];
+                            let limits_here = limits(RETRY_LIMIT);
                             let found =
-                                self.regex.match_with_param(part, at, OPTIONS, Some(&mut region), limits());
+                                self.regex.match_with_param(part, at, OPTIONS, Some(&mut region), limits_here);
                             if let Ok(Some(_)) = found {
                                 return Some(Captures(region, text));
                             }
@@ -425,7 +433,7 @@ mod regex_impl_onig {
                 0,
                 onig::SearchOptions::SEARCH_OPTION_WHOLE_STRING,
                 None,
-                limits(),
+                limits(RETRY_LIMIT),
             );
             length.ok().flatten() == Some(text.len())
         }

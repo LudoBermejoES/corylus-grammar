@@ -61,7 +61,7 @@ fn the_example_session_runs_as_written() {
 fn the_arguments_are_a_data_file_or_the_version() {
     let run = |args: &[&str]| program().args(args).output().unwrap();
     let version = run(&["--version"]);
-    assert_eq!(version.stdout, b"corylus-grammar 0.2.2 protocol 1 format 1\n");
+    assert_eq!(version.stdout, b"corylus-grammar 0.2.3 protocol 1 format 1\n");
     assert_eq!(version.status.code(), Some(0));
 
     for args in [&[][..], &["--data"], &["--data", "a", "b"], &["--version", "x"], &["es.cgd"]] {

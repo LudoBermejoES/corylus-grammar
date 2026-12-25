@@ -525,6 +525,9 @@ impl Tokenizer {
             for pretoken in split(text, split_char)
                 .into_iter()
                 .flat_map(|x| if edge_hyphens { split_edge_hyphens(x) } else { vec![x] })
+                .enumerate()
+                .take_while(|(i, _)| !clock.over_at(*i))
+                .map(|(_, pretoken)| pretoken)
             {
                 // contractions come apart even when the dictionary has them whole
                 if let Some(parts) = glue_mode.then(|| english_contraction(pretoken)).flatten() {
@@ -640,13 +643,13 @@ impl Tokenizer {
         self.tokenize_until(sentence, &ENDLESS)
     }
 
-    /// Incomplete when `clock` runs out.
+    /// Incomplete, or `None`, when `clock` runs out.
     fn tokenize_until<'t>(
         &'t self,
         sentence: &'t str,
         clock: &Clock,
     ) -> Option<IncompleteSentence<'t>> {
-        if sentence.trim().is_empty() {
+        if sentence.trim().is_empty() || clock.over() {
             return None;
         }
 

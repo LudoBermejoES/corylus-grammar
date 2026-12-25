@@ -883,11 +883,15 @@ fn a_check_ends_at_its_time_limit() {
         for unit in [words, "a. ", "[a. ", "a ", "-", "'", ", ", "\"a ", "\u{645} "] {
             for length in [30_000, 1_000_000] {
                 let text = unit.repeat(length / unit.len());
-                let start = Instant::now();
-                let checked = rules.check(&text, &tokenizer, None, Some(start + limit));
-                let taken = start.elapsed();
-                assert!(taken < limit + Duration::from_millis(250), "{} {:?} {}: {:?}", lang, unit, length, taken);
-                assert!(checked.complete || taken >= limit);
+                // with one limit, a fast machine is past the slow stage before the time is up
+                for limit in [25, 100, 400].map(Duration::from_millis) {
+                    let start = Instant::now();
+                    let checked = rules.check(&text, &tokenizer, None, Some(start + limit));
+                    let taken = start.elapsed();
+                    let case = format!("{} {:?} {} {:?}: {:?}", lang, unit, length, limit, taken);
+                    assert!(taken < limit + Duration::from_millis(250), "{}", case);
+                    assert!(checked.complete || taken >= limit, "{}", case);
+                }
             }
         }
         // a limit that is not reached changes nothing, also in a text that is read in parts

@@ -39,8 +39,11 @@ longer still. A text whose sentences are not all read by the limit gets no match
 on the whole text need them all. A rule that is cut gives no matches: without its antipatterns they
 could be false. A regex match sees 4096 bytes after its start at least and 8192 at most, because
 Oniguruma cannot be stopped inside one search: a longer pair of parentheses can be split into
-sentences. A search that reaches the step limit counts as no match and the answer still says
-`complete`: it did not happen in the 36,210 parity sentences nor in 144,184 words of novels, only in
+sentences. One search over several kilobytes also has a lower step limit, because it cannot ask the
+time: when it reaches it, the engine tries the starts one by one and asks the clock before each. The
+longest delay past the limit went from 840 ms to 36 ms (Mac, 36 texts of repeated signs, limits from 1
+to 400 ms), and the matches did not change. A match that reaches its own step limit from one start
+counts as no match there and the answer still says `complete`: it did not happen in the 36,210 parity sentences nor in 144,184 words of novels, only in
 texts such as 18,000 opening parentheses. Alternative rejected: kill only, which loses the matches
 already found.
 
@@ -102,7 +105,7 @@ Protocol version **1**. The data format is **1**. Both are reported by `--versio
   nothing on stdout.
 - `--version` prints one line and exits 0 without reading stdin:
 
-      corylus-grammar 0.2.2 protocol 1 format 1
+      corylus-grammar 0.2.3 protocol 1 format 1
 
 - Without `--version`, the engine reads the data file (section "Data file"). On success it writes the
   hello line. On failure it writes one error line with `"id":null` and exits 2.
@@ -118,7 +121,7 @@ Protocol version **1**. The data format is **1**. Both are reported by `--versio
 
 ### Hello (engine to client)
 
-    {"type":"hello","protocol":1,"engine":"0.2.2","format":1,"lang":"es","rules":"6.9-20261221"}
+    {"type":"hello","protocol":1,"engine":"0.2.3","format":1,"lang":"es","rules":"6.9-20261221"}
 
 Sent once, after the data file loaded. The client waits up to 10 s for it.
 
@@ -211,7 +214,7 @@ failed.
 
 ### Example session (engine lines start with `<`, client lines with `>`)
 
-    < {"type":"hello","protocol":1,"engine":"0.2.2","format":1,"lang":"es","rules":"6.9-20261221"}
+    < {"type":"hello","protocol":1,"engine":"0.2.3","format":1,"lang":"es","rules":"6.9-20261221"}
     > {"id":"1","lang":"es","text":"Hola.","timeLimitMs":3000}
     < {"type":"result","id":"1","complete":true,"matches":[]}
     > this is not json
