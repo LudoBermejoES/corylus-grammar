@@ -80,6 +80,17 @@ In a Spanish line that opens with a dash, the engine SHALL flag, with a correcti
 - **WHEN** the text is "—El problema —dijo Ana— es el dinero."
 - **THEN** no alert of these rules is given
 
+### Requirement: Neuter article before "que"
+The engine SHALL flag "los que" after "nada", "todo", "algo", "eso", "esto" or "aquello" and a singular form of "ser" or "parecer", with "lo".
+
+#### Scenario: Plural for neuter
+- **WHEN** the text is "Todo era los que esperaba."
+- **THEN** "los" is flagged with "lo"
+
+#### Scenario: Plural subject
+- **WHEN** the text is "Ellos eran los que esperaba."
+- **THEN** no alert of these rules is given
+
 ### Requirement: Redundancies
 The engine SHALL flag redundancies such as "subir arriba", "bajar abajo", "entrar adentro", "salir afuera" and "volver a repetir" in every tense, with a correction where removing words is enough.
 

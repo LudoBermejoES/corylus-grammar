@@ -128,6 +128,31 @@
     </rulegroup>
   </category>
 
+  <category id="CORYLUS_GRAMMAR" name="Gramática" type="grammar">
+    <rulegroup id="LOS_QUE_LO_QUE" name="todo era los que (lo que)">
+      <rule>
+        <pattern>
+          <token regexp="yes">nada|todo|algo|eso|esto|aquello</token>
+          <token min="0" max="2" regexp="yes">no|ya|nunca|siempre|casi|también|tampoco</token>
+          <token inflected="yes" regexp="yes" postag="V.[IS].3S.*" postag_regexp="yes">ser|parecer</token>
+          <token min="0" regexp="yes">ya|siempre|casi|exactamente|justo|precisamente</token>
+          <marker>
+            <token>los</token>
+          </marker>
+          <token>que</token>
+        </pattern>
+        <message>Con «\1» va el neutro: <suggestion>lo</suggestion> que.</message>
+        <example correction="lo">Todo era <marker>los</marker> que esperaba.</example>
+        <example correction="lo">Eso no es <marker>los</marker> que pedí.</example>
+        <example correction="lo">Aquello ya no parecía <marker>los</marker> que fue.</example>
+        <example>Todo era lo que esperaba.</example>
+        <example>Nada era como los que trajo Ana.</example>
+        <example>Ellos eran los que esperaba.</example>
+        <example>Eso es de los que vinieron.</example>
+      </rule>
+    </rulegroup>
+  </category>
+
   <category id="CORYLUS_REDUNDANCY" name="Redundancias" type="style">
     <rulegroup id="REDUNDANCIA_DIRECCION" name="verbo de movimiento con su dirección">
       <antipattern>

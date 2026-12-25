@@ -120,3 +120,6 @@ False: a name that is also a common word ("—respondió el cura— Ruy Pérez")
 | Space before the closing dash | 3,008 | 3,003 |
 | No space before the comment | 2,369 | 2,369 |
 | Full stop before the verb of speech | 2,299 | 2,148 |
+
+## "Todo era los que" for "lo que"
+`LOS_QUE_LO_QUE` gives no alert in 6,000 paragraphs taken at random from 12 novels, and the other alerts are the same with and without it. A text search of its words over the same novels, 1.75 million words, finds no correct sentence that it would flag.
