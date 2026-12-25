@@ -1,9 +1,18 @@
 corylus-grammar
 ===============
 
-The crate as a whole is licensed under the GNU Lesser General Public License,
-version 2.1 or (at your option) any later version (LICENSE), because
-parts of it are translated from LanguageTool.
+The program and the data files (*.cgd) are licensed under the GNU General
+Public License, version 3 (LICENSE). They come with no warranty.
+
+LanguageTool is under the GNU Lesser General Public License 2.1
+(LICENSE-LGPL). Its section 3 allows a copy to be offered under the GNU General
+Public License instead, version 2 or any newer one. Some of its English rules
+come from After the Deadline, under the GNU General Public License without a
+version, whose section 9 then allows any version.
+
+Source: https://github.com/LudoBermejoES/corylus-grammar, at the tag of each
+release. The LanguageTool snapshot that the data files are built from is in the
+releases of that repository.
 
 It is derived from nlprule, through the fork corylus-grammar-ruler (commit
 04baf06). The files were changed: languages other than English and Spanish were
@@ -17,9 +26,12 @@ nlprule
     Copyright (c) Benjamin Minixhofer and contributors.
     MIT (LICENSE-MIT) or Apache-2.0 (LICENSE-APACHE).
     https://github.com/bminixhofer/nlprule
+    Includes code by alexvinasdev, from pull request 92 to that project,
+    offered under its licences.
 
 LanguageTool
-    Copyright (c) the LanguageTool authors. LGPL 2.1 or later.
+    Copyright (c) 2001-2021 Daniel Naber, Marcin Milkowski and the LanguageTool
+    contributors. LGPL 2.1 or later.
     https://github.com/languagetool-org/languagetool
     - Java rules translated to Rust, among others in
       corylus-grammar/src/rule/filter_java.rs, rule/morfologik.rs,
@@ -30,7 +42,7 @@ LanguageTool
       are compiled from. They are not in this repository.
     THIRD-PARTY.md lists each source with its licence.
     Some English rules and builtin_data/en/diacritics.txt come from After the
-    Deadline: see "Open points" in THIRD-PARTY.md.
+    Deadline, http://open.afterthedeadline.com/, GNU GPL.
 
 OpenNLP
     Apache-2.0 (LICENSE-APACHE). https://opennlp.apache.org/

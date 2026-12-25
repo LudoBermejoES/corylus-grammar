@@ -85,5 +85,5 @@ for s in rules.suggest("She was not been here since Monday.", &tokenizer) {
 
 ## Licences
 
-The crate is LGPL-2.1-or-later because parts are translated from LanguageTool. [`NOTICE`](NOTICE) says which part has
-which licence, and [`THIRD-PARTY.md`](THIRD-PARTY.md) lists the sources of the data.
+The program and the data files are GPL-3.0-only ([`LICENSE`](LICENSE)): LanguageTool, under the LGPL, allows it, and some
+of its English rules come from a GPL project. [`NOTICE`](NOTICE) says which part had which licence, and [`THIRD-PARTY.md`](THIRD-PARTY.md) lists the sources of the data.

@@ -17,7 +17,7 @@ when the process exits.
 
 ## Decisions
 
-**1. A separate program, stdin and stdout only.** Reason: LGPL separation; memory is returned at
+**1. A separate program, stdin and stdout only.** Reason: the licence of the engine does not reach Corylus; memory is returned at
 exit (the study measured 52 to 73 MB left inside a process after its language is freed); Corylus can
 cut a check by killing the process; a crash does not take the editor down.
 
@@ -278,10 +278,4 @@ None. The repository is new. Corylus gets the engine through its module (`own-gr
 
 ## Open Questions
 
-- **Owner: Ludo.** Accept LGPL 2.1 or later for the whole program and data, with the source offered
-  (licensing). Blocks the public release only.
-- **Owner: Ludo.** The [Abogado] points of the study: the separation as a separate program (mere
-  aggregation); the GPL origin of part of the English rules from After the Deadline, which would block
-  English data only; the licence of a third party's commits (branch `pr-92` in the nlprule history); the
-  separation of `PROPIA_` rules. Blocks the public release only.
 - **Owner: Ludo.** Keep or give up the 14 `PROPIA_` rules. Not needed for this change.

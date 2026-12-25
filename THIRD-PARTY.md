@@ -3,7 +3,8 @@
 Where the word lists, rules, dictionaries and models of corylus-grammar come from. "The zip" is the LanguageTool
 snapshot that [README.md](README.md) names. The licence of each part of the code is in [NOTICE](NOTICE).
 
-No file of the zip that the build reads says that it is under CC BY-SA.
+The program and the data files are offered under the GPL 3 ([`LICENSE`](LICENSE)). The tables say the licence under which
+each source was received; all of them allow this. No file of the zip that the build reads says that it is under CC BY-SA.
 
 "LGPL" means that no version is stated: the file has no licence note or only says "LGPL", and LanguageTool's `README.md`
 puts everything without its own note under "the LGPL, see file COPYING.txt", which is the text of version 2.1. "LGPL 2.1 or
@@ -15,9 +16,9 @@ later" is written only where the header of the file says so.
 
 | Source | Used in | Licence | Where the zip says so |
 |---|---|---|---|
-| `build/es-fiction.xml`, in this repository: own rules, by the corylus-grammar authors, not copied from another source | es | LGPL 2.1 or later, as the crate | not in the zip |
+| `build/es-fiction.xml`, in this repository: own rules, by the corylus-grammar authors, not copied from another source | es | GPL 3, as the program | not in the zip |
 | `rules/es/grammar.xml`, `style.xml`, `replace*.txt`, `confusion_pairs.txt`. Changed: `GUION_LARGO` is on and does not flag list marks | es | XML files: LGPL 2.1 or later; lists: LGPL | headers; `README.md` |
-| `rules/en/grammar.xml`, `style.xml`, `en-US/grammar.xml`, `en-US/style.xml`, `replace*.txt`, `contractions.txt` | en | XML files: LGPL 2.1 or later; lists: LGPL; part of `grammar.xml` comes from After the Deadline, see "Open points" | headers; `README.md` |
+| `rules/en/grammar.xml`, `style.xml`, `en-US/grammar.xml`, `en-US/style.xml`, `replace*.txt`, `contractions.txt` | en | XML files: LGPL 2.1 or later; lists: LGPL; part of `grammar.xml` comes from After the Deadline, GNU GPL | headers; `README.md` |
 | `resource/es/`: `disambiguation.xml`, `entities.ent`, `added.txt`, `removed.txt`, `multiwords.txt`, `hyphenated_words.txt`, `hunspell/spelling.txt`, `hunspell/ignore.txt` | es | `disambiguation.xml`: LGPL 2.1 or later; others: LGPL | header; `README.md` |
 | `resource/en/`: `disambiguation.xml`, `added.txt`, `removed.txt`, `do-not-synthesize.txt`, `multiwords.txt`, `hunspell/spelling.txt`, `spelling_custom.txt`, `spelling_en-US.txt`, `prohibit.txt` | en | LGPL | `README.md` |
 | `disambiguation-global.xml`, `spelling_global.txt`, `segment.srx`, in `languagetool-core.jar` | es, en | `disambiguation-global.xml`: LGPL 2.1 or later; others: LGPL | header; `README.md` |
@@ -32,7 +33,7 @@ Paths are inside `corylus-grammar/`.
 
 | File | Source | Licence |
 |---|---|---|
-| `src/builtin_data/en/`: `coherency.txt`, `compounds.txt`, `det_a.txt`, `det_an.txt`, `diacritics.txt`, `en-US-GB.txt`, `specific_case.txt`, `wrong_word_in_context.txt`; `replace_us.txt` (`en-US/replace.txt` in the zip) | LanguageTool, identical to the zip | LGPL; `diacritics.txt` says "Based on After the Deadline", see "Open points" |
+| `src/builtin_data/en/`: `coherency.txt`, `compounds.txt`, `det_a.txt`, `det_an.txt`, `diacritics.txt`, `en-US-GB.txt`, `specific_case.txt`, `wrong_word_in_context.txt`; `replace_us.txt` (`en-US/replace.txt` in the zip) | LanguageTool, identical to the zip | LGPL; `diacritics.txt` says "Based on After the Deadline", GNU GPL |
 | `src/builtin_data/es/`: `compounds.txt`, `wrong_word_in_context.txt` | LanguageTool, identical to the zip | LGPL |
 | `src/builtin_data/en/en-US-only.txt` | words of `en-US-GB.txt` that the zip's `english-pos-dict.jar` lacks in `en_GB.dict` | LGPL 2.1, with the notices below |
 | `configs/en/det_a.txt`, `det_an.txt` | LanguageTool, a version with a few words less than the zip | LGPL |
@@ -182,16 +183,18 @@ The word list used is a combination of several word list:
 12dicts, compiled by Alan Beale, is in the public domain, except that its list 2of12inf depends on AGID, whose terms are
 above. He asks to be acknowledged.
 
-## Open points
+## Why the GPL 3
 
-Each one blocks the public release, not the work on the program.
+- The header of `rules/en/grammar.xml` says that "portions of rules are converted from After The Deadline grammar checker
+  [...] licensed under GNU GPL", without the version or which rules. A work under the GPL without a version can be used
+  under any version.
+- Section 3 of the LGPL 2.1 lets a copy be offered under the GPL 2 or any newer version. So the dictionaries, whose
+  `pom.xml` says LGPL 2.1 without "or later", can be offered under the GPL 3 too.
+- Apache-2.0 and CC BY 4.0 material can go into a work under the GPL 3, but not into one under the GPL 2.
 
-| Point | Owner |
-|---|---|
-| The header of `rules/en/grammar.xml` says that "portions of rules are converted from After The Deadline grammar checker [...] licensed under GNU GPL", and does not say which rules. They are in `en.cgd`. `diacritics.txt` says "Based on After the Deadline" and is in the program. Decide whether they can be published under the LGPL or must be taken out. | Ludo |
-| The contributions of the nlprule branch `pr-92` are in the imported code. Their author's licence is not recorded, nor is there a list of the lines. | Ludo |
-| The `pom.xml` of both dictionaries says LGPL 2.1 without "or later", and the word lists state no version. Decide whether the program and the data files can be offered under "2.1 or later" or only under 2.1. | Ludo |
-| LanguageTool's `README.md` names `README_es_ES.txt` and `README.txt` as the sources of its Spanish dictionaries. Neither is in the zip, so their notices are not checked. | Ludo |
+LanguageTool's `README.md` still names `README_es_ES.txt` and `README.txt` for Spanish. They belonged to older dictionaries
+(the second one to Juan Martorell's, under the LGPL 2.1), which LanguageTool replaced with that of Jaume Ortolà in April
+2020. The files are no longer in its repository.
 
 ## History
 

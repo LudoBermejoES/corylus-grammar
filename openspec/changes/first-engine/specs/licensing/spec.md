@@ -4,23 +4,23 @@
 
 Defines the licence files, notices, source offer and release gate for corylus-grammar. The program
 and its data derive from LanguageTool (LGPL 2.1 or later) and from nlprule (MIT or Apache-2.0), so
-the distributed set must carry their terms. Legal points marked [Abogado] are for the owner's lawyer.
+the distributed set must carry their terms. It is offered under the GPL 3, which all of them allow.
 
 ## ADDED Requirements
 
 ### Requirement: Licence files in the repository
-The repository SHALL contain `LICENSE` (the LGPL 2.1 text), `LICENSE-MIT` and `LICENSE-APACHE` (for the original nlprule parts), `NOTICE` (which part of the code has which licence, with the Apache-2.0 attribution of the OpenNLP models) and `THIRD-PARTY.md` (each data source with its licence and the notices it asks to keep). Derived source files SHALL keep their licence headers.
+The repository SHALL contain `LICENSE` (the GPL 3 text), `LICENSE-LGPL` (the LGPL 2.1 text, for the LanguageTool parts), `LICENSE-MIT` and `LICENSE-APACHE` (for the original nlprule parts), `NOTICE` (which part of the code has which licence, with the Apache-2.0 attribution of the OpenNLP models) and `THIRD-PARTY.md` (each data source with its licence and the notices it asks to keep). Derived source files SHALL keep their licence headers.
 
 #### Scenario: Files present
 - **WHEN** the release package script runs
-- **THEN** it fails if any of the five files is missing
+- **THEN** it fails if any of the six files is missing
 
 ### Requirement: Licence field
-`corylus-grammar/Cargo.toml` SHALL state `LGPL-2.1-or-later` as the licence of the crate, and the MIT and Apache notices SHALL stay in the files they cover.
+`corylus-grammar/Cargo.toml` SHALL state `GPL-3.0-only` as the licence of the crate, and the MIT and Apache notices SHALL stay in the files they cover.
 
 #### Scenario: Cargo metadata
 - **WHEN** `cargo metadata` runs
-- **THEN** the license field is `LGPL-2.1-or-later`
+- **THEN** the license field is `GPL-3.0-only`
 
 ### Requirement: Source offer
 Each published program and data file SHALL come with its complete corresponding source: this repository at the tagged commit, the LanguageTool zip that the build used, and the build scripts. The download location of the Corylus module SHALL name where this source is, before the first public release.
@@ -44,8 +44,8 @@ The build SHALL NOT use CC BY-SA word lists. The `PROPIA_` rules SHALL NOT be in
 - **THEN** no CC BY-SA source is listed
 
 ### Requirement: Release gate
-No public release of the program or the data SHALL happen, and the repository SHALL stay private, until the owner has accepted LGPL 2.1 or later and the [Abogado] points of the study are answered in writing.
+No release SHALL be made while THIRD-PARTY.md has an open point about a licence. The owner accepted the GPL 3 for the program and the data, and the public repository, on 2026-12-25.
 
 #### Scenario: Gate closed
-- **WHEN** a public release is attempted before the gate is open
+- **WHEN** a source is added whose licence is not known to allow the GPL 3
 - **THEN** the release is not made

@@ -25,7 +25,6 @@ program, one small data file per language, and licence work before it can be pub
 
 - Spelling checks. Hunspell in Corylus does them.
 - Integration into Corylus. That is `own-grammar-engine` in the Corylus repository.
-- A public release. It waits for the licence gate: LGPL accepted and the [Abogado] points answered.
 - Writing tools, configuration files and options for later.
 - The 14 `PROPIA_` rules, and any second rules file.
 - Retiring LanguageTool from Corylus `main`.

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Builds the program for this machine, tests it and packs it with the data files and the licences.
-# Prints the SHA-256 of the program, the two data files and the zip. Publishes nothing.
+# Also leaves in target/package/release the files to publish: the program under the name of its platform, which Corylus
+# downloads, the data files compressed and the licences. Prints the SHA-256 of each. Publishes nothing.
 # Usage: scripts/release/package.sh   (macOS on Apple silicon, or Windows with Git Bash)
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -10,7 +11,7 @@ case "$(uname -s)-$(uname -m)" in
   MINGW*-x86_64 | MSYS*-x86_64) target=x86_64-pc-windows-msvc exe=.exe ;;
   *) echo "package: not a release machine: $(uname -sm)" >&2; exit 1 ;;
 esac
-licences=(LICENSE LICENSE-MIT LICENSE-APACHE NOTICE THIRD-PARTY.md)
+licences=(LICENSE LICENSE-LGPL LICENSE-MIT LICENSE-APACHE NOTICE THIRD-PARTY.md)
 data=(storage/es.cgd storage/en.cgd)
 for file in "${licences[@]}" "${data[@]}"; do
   [ -s "$file" ] || { echo "package: $file is missing" >&2; exit 1; }
@@ -52,3 +53,10 @@ if [ -z "$exe" ]; then tar=/usr/bin/tar; else tar=/c/Windows/System32/tar.exe; f
 (cd "$out" && "$tar" -a -cf "$name.zip" "$name")
 sha() { if [ -z "$exe" ]; then shasum -a 256 "$@"; else sha256sum "$@"; fi; }
 (cd "$out" && sha "$name/corylus-grammar$exe" "$name/es.cgd" "$name/en.cgd" "$name.zip")
+
+release=$out/release
+mkdir "$release"
+cp "$program" "$release/$name$exe"
+for file in "${data[@]}"; do gzip -9 -n -c "$file" >"$release/$(basename "$file").gz"; done
+cp "$out/$name.zip" "${licences[@]}" "$release/"
+(cd "$release" && sha "$name$exe" ./*.gz)
