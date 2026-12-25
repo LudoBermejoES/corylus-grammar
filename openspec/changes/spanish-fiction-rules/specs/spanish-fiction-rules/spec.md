@@ -21,6 +21,10 @@ The engine SHALL flag, in Spanish, a hyphen or short dash used as a dialogue das
 - **WHEN** the text is "—¿Vienes? —Preguntó Leo."
 - **THEN** "Preguntó" is flagged with "preguntó"
 
+#### Scenario: Line that starts with a small letter
+- **WHEN** the text is "—¿vienes conmigo? —preguntó Leo."
+- **THEN** "vienes" is flagged with "Vienes", and "preguntó" is not flagged
+
 #### Scenario: Line of another speaker
 - **WHEN** the text is "—¿Vienes?", a line break and "—Contesté ayer."
 - **THEN** no alert of these rules is given

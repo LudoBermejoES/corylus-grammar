@@ -96,3 +96,6 @@ Two builds gave the same bytes.
 |---|---:|---|
 | `es.cgd` | 118,323,923 | `d709e045130497532229a7858d03d1336eadb4fe205a028cb3440f55866524dd` |
 | `en.cgd`, unchanged | 50,065,705 | `55bef5ffe5875d97d2f1f208a0321177d2f81419aa1c4a9cb50464e922aefbda` |
+
+## Capital at the start of a line of dialogue
+`UPPERCASE_SENTENCE_START` also reads the word after the dash that opens a line. In the 12,047 lines that open with a dash in books 2000, 16625, 17013, 17073, 49836 and 61851 it gives 2 alerts, both false: a comment of the narrator in its own paragraph ("—preguntó con vivo interés"), and a section number with a leftover tag ("—ii<sc/>-").

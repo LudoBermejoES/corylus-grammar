@@ -490,7 +490,7 @@ impl Rules {
                 out.extend(rule());
             }
         };
-        run(&|| crate::builtins::uppercase_sentence_start(sentence, ctx));
+        run(&|| crate::builtins::uppercase_sentence_start(sentence, ctx, self.builtin_lang.as_deref()));
         // text-level families ported from LT 6.5 (task-4)
         run(&|| crate::builtins::double_punctuation(sentence, lang));
         run(&|| crate::builtins::multiple_whitespace(sentence, lang));

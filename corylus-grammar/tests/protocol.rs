@@ -307,6 +307,39 @@ fn spanish_fiction_rules_flag_what_the_spec_says() {
 }
 
 #[test]
+fn a_line_of_dialogue_starts_with_a_capital() {
+    // text, then the flagged word and its correction
+    let cases: &[(&str, &str, &str)] = &[
+        ("—mañana vuelvo", "mañana", "Mañana"),
+        ("—¿vienes conmigo? —preguntó Leo.", "vienes", "Vienes"),
+        ("—¡corre!", "corre", "Corre"),
+        ("-mañana vuelvo", "mañana", "Mañana"),
+        ("—Es tarde.\n—mañana vuelvo.", "mañana", "Mañana"),
+        ("—Mañana vuelvo —dijo Ana.", "", ""),
+        ("—¿Vienes? —preguntó Leo.", "", ""),
+        ("—... y no volvió.", "", ""),
+        ("- pan y leche", "", ""),
+        ("—iv—", "", ""),
+        ("—a casa.", "a", "A"),
+    ];
+    let input = cases.iter().enumerate().map(|(i, (text, ..))| request(i, "es", text)).collect();
+    let answers = match session("es", input) {
+        Some(output) => lines(&output),
+        None => return,
+    };
+    for ((text, word, to), answer) in cases.iter().zip(&answers[1..]) {
+        let found: Vec<_> = answer["matches"].as_array().unwrap().iter()
+            .filter(|m| m["rule"] == "UPPERCASE_SENTENCE_START")
+            .map(|m| json!([m["start"], m["replacements"]]))
+            .collect();
+        let expected: Vec<_> = text.find(word).filter(|_| !word.is_empty())
+            .map(|at| json!([text[..at].encode_utf16().count(), [to]]))
+            .into_iter().collect();
+        assert_eq!(found, expected, "{}", text);
+    }
+}
+
+#[test]
 fn an_alert_that_corylus_can_hide_gives_way_to_another() {
     // each text has a redundancy or a pronoun on the words of another alert
     let cases = [

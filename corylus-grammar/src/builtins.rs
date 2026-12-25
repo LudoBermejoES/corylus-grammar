@@ -196,6 +196,7 @@ fn is_spelling_ignored_token(token: &crate::types::Token) -> bool {
 pub(crate) fn uppercase_sentence_start(
     sentence: &Sentence,
     ctx: &TextRuleContext,
+    lang: Option<&str>,
 ) -> Vec<Suggestion> {
     let tokens: Vec<_> = sentence.iter().collect();
     // LT bails out if there is no real token next to SENT_START
@@ -214,6 +215,15 @@ pub(crate) fn uppercase_sentence_start(
     // ignore leading quote characters (tokens.length >= 3 there => 2 real tokens)
     if tokens.len() >= 2 && is_quote_start(first) {
         idx = 1;
+    }
+    // LanguageTool skips the line of dialogue that opens with a dash: "—¿vienes?"
+    let opens_dialogue = lang == Some("es")
+        && ctx.line.at_start
+        && !ctx.is_list_item
+        && first.chars().all(|c| crate::dialogue::DASHES.contains(&c))
+        && tokens.get(1).map_or(false, |t| t.span().start() == tokens[0].span().end());
+    if opens_dialogue {
+        idx = if tokens.len() >= 3 && is_quote_start(tokens[1].word().as_str()) { 2 } else { 1 };
     }
 
     let check_token = tokens[idx].word().as_str();
@@ -243,10 +253,10 @@ pub(crate) fn uppercase_sentence_start(
     if !prev_is_empty_or_punct && !matches!(last_token.as_str(), "." | "?" | "!" | "…") {
         prevent_error = true;
     }
-    // allow lowercase enumerations like "a)" and "iv."
+    // allow lowercase enumerations like "a)" and "iv.", and the number of a section, "—iv—"
     if idx + 1 < tokens.len() {
         let next = tokens[idx + 1].word().as_str();
-        if NUMERALS_EN.is_match(check_token) && (next == "." || next == ")") {
+        if NUMERALS_EN.is_match(check_token) && (next == "." || next == ")" || (opens_dialogue && next == "—")) {
             prevent_error = true;
         }
     }
