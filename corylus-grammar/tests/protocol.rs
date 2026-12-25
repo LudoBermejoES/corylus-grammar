@@ -205,8 +205,15 @@ fn an_output_that_closes_ends_the_program() {
     stdout.read_line(&mut String::new()).unwrap();
     drop(stdout);
     let mut stdin = child.stdin.take().unwrap();
-    stdin.write_all(request(1, "en", "Hi.").as_bytes()).unwrap();
-    assert_eq!(child.wait().unwrap().code(), Some(1));
+    // on macOS a program that another test starts at that moment can keep the closed end open for a while
+    let status = loop {
+        if let Some(status) = child.try_wait().unwrap() {
+            break status;
+        }
+        let _ = stdin.write_all(request(1, "en", "Hi.").as_bytes());
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    };
+    assert_eq!(status.code(), Some(1));
     let mut log = String::new();
     child.stderr.take().unwrap().read_to_string(&mut log).unwrap();
     assert!(log.is_empty(), "{}", log);
