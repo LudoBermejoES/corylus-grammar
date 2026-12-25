@@ -130,7 +130,7 @@ dependencies = [
 
 [[package]]
 name = "corylus-grammar"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "bimap",
  "bincode",
