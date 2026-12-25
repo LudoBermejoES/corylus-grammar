@@ -28,6 +28,11 @@ if grep -E '^(tokio|hyper|reqwest|jni|pyo3) ' <<<"$tree"; then
   echo "package: a crate that must not be shipped" >&2; exit 1
 fi
 
+# the program names the source files of its crates: without the folder of who builds it
+home=$HOME
+if [ -n "$exe" ]; then home=$(cygpath -w "$HOME"); fi
+export CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=$home=home"
+
 cargo test --release --locked --target "$target" --features corylus-grammar/compile,corylus-grammar/bin
 # last, because the tests build the same file with their features
 cargo build --release --locked --target "$target" -p corylus-grammar --bin corylus-grammar
@@ -44,6 +49,7 @@ if [ -z "$exe" ]; then
   codesign --force --sign - "$program"
   codesign --verify "$program"
 fi
+if grep -a -q -F "$home" "$program"; then echo "package: the program names $home" >&2; exit 1; fi
 size=$(wc -c <"$program")
 [ "$size" -le 8000000 ] || { echo "package: the program has $size bytes, over 8 MB" >&2; exit 1; }
 [ "$("$program" --version)" = "corylus-grammar $version protocol 1 format 1" ]
