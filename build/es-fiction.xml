@@ -238,6 +238,7 @@
         </pattern>
         <message>Dos verbos seguidos: sobra uno o falta algo entre ellos.</message>
         <example correction="">Los dos <marker>vinieron llegaron</marker> tarde.</example>
+        <example>Los que vinieron llegaron tarde.</example>
       </rule>
       <rule>
         <pattern>
