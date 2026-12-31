@@ -125,6 +125,25 @@ The engine SHALL flag laísmo and loísmo where the sentence makes the indirect 
 - **WHEN** the text is "A Pedro le vieron ayer."
 - **THEN** no alert of these rules is given
 
+### Requirement: Two finite verbs in a row
+The engine SHALL flag, in Spanish, two finite verbs of the same person in a row that an unfinished edit left, where no word that opens a clause comes before them. It SHALL give no correction.
+
+#### Scenario: Verb left over
+- **WHEN** the text is "Todo se fue iba al infierno." or "Ella vino llegó tarde."
+- **THEN** "fue iba" and "vino llegó" are flagged
+
+#### Scenario: Noun with the form of a verb
+- **WHEN** the text is "El vino llegó tarde."
+- **THEN** no alert of this rule is given
+
+#### Scenario: Verb of another clause
+- **WHEN** the text is "El que vino llegó tarde.", "Lo que dijo era verdad." or "Cuando llegó vio la casa."
+- **THEN** no alert of this rule is given
+
+#### Scenario: Verb without its "que"
+- **WHEN** the text is "Creo recuerda la casa." or "Dice viene mañana."
+- **THEN** no alert of this rule is given
+
 ### Requirement: Own rules do not disturb the others
 With the own categories removed and `GUION_LARGO` excepted, the alerts for the parity sentences SHALL be the same as before this change. An alert of pronoun usage or of redundancy SHALL NOT remove an alert of another category.
 
@@ -137,7 +156,7 @@ With the own categories removed and `GUION_LARGO` excepted, the alerts for the p
 - **THEN** the alert is the one of agreement
 
 ### Requirement: Measured precision
-Each own rule SHALL give at most one false alert in ten on Spanish public-domain prose, with the counts recorded in the change.
+Each own rule SHALL give at most one false alert in ten on Spanish public-domain prose, with the counts recorded in the change. A rule for a mistake that published prose almost never has SHALL instead give at most one false alert per 100,000 words.
 
 #### Scenario: A rule fails
 - **WHEN** a rule gives more false alerts than that

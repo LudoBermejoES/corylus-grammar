@@ -123,3 +123,47 @@ False: a name that is also a common word ("—respondió el cura— Ruy Pérez")
 
 ## "Todo era los que" for "lo que"
 `LOS_QUE_LO_QUE` gives no alert in 6,000 paragraphs taken at random from 12 novels, and the other alerts are the same with and without it. A text search of its words over the same novels, 1.75 million words, finds no correct sentence that it would flag.
+
+## Two finite verbs in a row
+`DOS_VERBOS_SEGUIDOS`, over all the paragraphs of 12 novels, 1,321,612 words without licence text. All the alerts were read. The narrowings were chosen on the first six.
+
+| Novel | Words | Alerts | False |
+|---|---:|---:|---:|
+| 13264 | 44,493 | 1 | 0 |
+| 17013 | 393,060 | 2 | 2 |
+| 17223 | 56,810 | 0 | 0 |
+| 18005 | 83,416 | 0 | 0 |
+| 26929 | 32,038 | 0 | 0 |
+| 28212 | 8,401 | 0 | 0 |
+| **The six used to choose** | **618,218** | **3** | **2** |
+| 15206 | 62,210 | 0 | 0 |
+| 17073 | 306,469 | 0 | 0 |
+| 17340 | 50,537 | 0 | 0 |
+| 20011 | 142,108 | 1 | 1 |
+| 27064 | 85,096 | 1 | 0 |
+| 49836 | 56,974 | 0 | 0 |
+| **The other six** | **703,394** | **2** | **1** |
+
+That is 0.23 false alerts per 100,000 words. Before the last narrowings the other six gave 8 alerts, 7 false: 1.0 per 100,000 words. Five of the 7 were an adjective before "ser" or "estar" ("preciso era", "despierto estoy", "cuan larga era"), which is now left out, so the figure of the other six is optimistic too.
+
+| Alert | Kind | False |
+|---|---|---|
+| "no soló consoló a la muchacha" | typing mistake, "sólo" | no |
+| "cayó es un abismo" | typing mistake, "en" | no |
+| "lo mismo me da monea metálica" | "moneda", as a character says it | yes |
+| "se trata ahorra de buscarr el sitio" | "ahora", as a character says it | yes |
+| "El refrán de el buen paño en el arca se vende era verdad" | a saying used as a noun | yes |
+
+The mistake put in by script: one paragraph, one verb, and next to it another verb of the same person taken at random from the novels. It shows which sentences the rule reaches, not the share of real mistakes that it finds.
+
+| | Paragraphs | Flagged |
+|---|---:|---:|
+| The six used to choose | 10,227 | 4,020 (39.3%) |
+| The other six | 13,434 | 5,309 (39.5%) |
+
+Of the 8,125 not flagged in the other six, 4,389 have a word such as "que" or "cuando" before the verbs, 1,133 start with a capital, 590 start with "haber" and 375 come after "y", "o" or "ni".
+
+- Forms that are also a noun or an adjective, 1,683 of them in 25,342 made-up frames, not all of them correct ("Juan bebe vino", "El vino llegó tarde"): 8 forms are flagged, "acepta", "acepto", "dan", "era", "habla", "refleja", "son" and "ve", most of them in frames that are not Spanish.
+- An adjective before the verb, 498 forms in 17,928 made-up frames ("Muy corta tenía", "Ayer, despierta quedó"): 5 forms are flagged, "acepta", "acepto", "refleja", "solido" and "valida".
+- Other alerts: 14,313 in the novels and 3,682 in the 6,812 example sentences of LanguageTool's rules. None is lost; the 5 and the 4 new ones are of this rule.
+- `es.cgd`: from 118,327,156 to 118,399,740 bytes, SHA-256 `215d1f348d1f9d8d49e9f514ea64f3ff94c2321d6fceb384f30ec171c273e55e`. Memory after 1,500 paragraphs: 59 to 60 MB before, 59 MB after.

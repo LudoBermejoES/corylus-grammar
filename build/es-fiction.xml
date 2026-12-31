@@ -8,6 +8,17 @@
   <!-- not a verb: "la pregunta que", and "las ordenes", "la suplica" without their accent; "dije" is also a jewel -->
   <!ENTITY nombre '<exception regexp="yes" postag="N.*|A.*" postag_regexp="yes">(?!dije$).*</exception><exception regexp="yes">ordenes|suplicas?|replicas?</exception>'>
   <!ENTITY vocativo "señor[ae]s|señoritas|señoritos|damas|caballeros|amig[oa]s|compañer[oa]s|camaradas|herman[oa]s|hij[oa]s|chic[oa]s|muchach[oa]s|niñ[oa]s">
+  <!-- of DOS_VERBOS_SEGUIDOS: words that open a clause -->
+  <!ENTITY subordina "que|qué|quien|quién|quienes|quiénes|cuando|cuándo|donde|dónde|adonde|adónde|como|cómo|si|cuanto|cuanta|cuantos|cuantas|cuánto|cuánta|cuántos|cuántas|aunque|mientras|según|porque|pues|cual|cuál|cuales|cuáles|conforme|apenas|cuyo|cuya|cuyos|cuyas">
+  <!-- not only a verb, or a name: "Leo", "Marca". The words are adjectives and nouns that LanguageTool reads as verbs: "despierta estaba" -->
+  <!ENTITY no_es_verbo '<exception postag="[NADRCP].*|SP.*|V.P.*" postag_regexp="yes"/><exception case_sensitive="yes" regexp="yes">\p{Lu}.*</exception><exception regexp="yes">afect[ao]|calma|cojo|corta|custodia|despiert[ao]|dura|falla|falt[ao]|fija|infecta|larga|pasa|precis[ao]|prest[ao]|qued[ao]|sana|tard[ao]</exception>'>
+  <!-- these can drop their "que", as in "creo recuerda"; HABER_GERUNDIO of LanguageTool corrects "han encontraron",
+       and PREP_VERB "por ultimó comenzó"; "y" can go back to a clause before the comma: "el que vino, comió y bebió llegó" -->
+  <!ENTITY no_primero '<exception inflected="yes" regexp="yes">creer|decir|parecer|pensar|suponer|temer|esperar|sospechar|imaginar|figurar|jurar|asegurar|afirmar|saber|contar|haber</exception><exception scope="previous" postag="SP.*" postag_regexp="yes"/><exception scope="previous" regexp="yes">y|e|o|u|ni</exception>'>
+  <!-- "la vi hace días" -->
+  <!ENTITY no_segundo '<exception inflected="yes">hacer</exception>'>
+  <!-- the start of the sentence or a sign, and from there to the verb no word that opens a clause: "el que vino llegó" -->
+  <!ENTITY sin_subordinar '<token skip="-1" postag="SENT_START|_PUNCT.*" postag_regexp="yes"><exception scope="next" regexp="yes">&subordina;</exception></token>'>
 ]>
 <!-- Own rules for Spanish fiction, merged after LanguageTool's by make_build_dirs.py.
      The first part of a rule id is the category that Corylus reads. -->
@@ -149,6 +160,102 @@
         <example>Nada era como los que trajo Ana.</example>
         <example>Ellos eran los que esperaba.</example>
         <example>Eso es de los que vinieron.</example>
+      </rule>
+    </rulegroup>
+
+    <rulegroup id="DOS_VERBOS_SEGUIDOS" name="todo se fue iba">
+      <!-- "cuando, por fin, llegó vio": the sign does not close the clause -->
+      <antipattern>
+        <token regexp="yes">&subordina;</token>
+        <token min="0" max="6"><exception postag="_PUNCT.*|V.*" postag_regexp="yes"/></token>
+        <token skip="-1" regexp="yes">[,—–()«»"“”]</token>
+        <token postag="V.I.*" postag_regexp="yes"><exception scope="next" negate="yes" postag="V.I.*" postag_regexp="yes"/></token>
+        <token postag="V.I.*" postag_regexp="yes"/>
+      </antipattern>
+      <antipattern>
+        <token regexp="yes">no|ni|nada|tan|una</token>
+        <token skip="-1" regexp="yes">bien|más|pronto|vez</token>
+        <token postag="V.I.*" postag_regexp="yes"><exception scope="next" negate="yes" postag="V.I.*" postag_regexp="yes"/></token>
+        <token postag="V.I.*" postag_regexp="yes"/>
+      </antipattern>
+      <!-- the rule of repeated words has it -->
+      <antipattern>
+        <token postag="V.I.*" postag_regexp="yes"/>
+        <token><match no="0"/></token>
+      </antipattern>
+      <rule>
+        <pattern>
+          &sin_subordinar;
+          <marker>
+            <token postag="V.I.3S.*" postag_regexp="yes">&no_es_verbo;&no_primero;<exception scope="next" negate="yes" postag="V.I.3S.*" postag_regexp="yes"/></token>
+            <token postag="V.I.3S.*" postag_regexp="yes">&no_es_verbo;&no_segundo;</token>
+          </marker>
+        </pattern>
+        <message>Dos verbos seguidos: sobra uno o falta algo entre ellos.</message>
+        <example correction="">Todo se <marker>fue iba</marker> al infierno.</example>
+        <example correction="">Ella <marker>vino llegó</marker> tarde.</example>
+        <example correction="">Ayer por la tarde ella <marker>vino llegó</marker>.</example>
+        <example correction="">La casa, vieja y fea, <marker>era parecía</marker> un barco.</example>
+        <example correction="">Cuando era niño, ella <marker>vino llegó</marker> tarde.</example>
+        <example>Ella vino. Llegó tarde.</example>
+        <example>El vino llegó tarde.</example>
+        <example>Ana bebe vino.</example>
+        <example>La llegada fue triste.</example>
+        <example>Ella quiso decir la verdad.</example>
+        <example>El que vino llegó tarde.</example>
+        <example>Lo que dijo era verdad.</example>
+        <example>Cuando llegó vio la casa.</example>
+        <example>Cuando, por fin, llegó vio la casa.</example>
+        <example>Lo que Juan, su padre, dijo era verdad.</example>
+        <example>El que vino, comió y bebió llegó tarde.</example>
+        <example>Nada más llegó vio la casa.</example>
+        <example>Una vez llegó vio la casa.</example>
+        <example>Ella corre corre.</example>
+        <example>Se han encontraron indicios.</example>
+        <example>Ayer, despierta estaba la niña.</example>
+        <example>La niña, muy corta tenía la falda.</example>
+        <example>Cuando el viejo capitán, cansado, llegó vio la casa.</example>
+        <example>Lo que Juan —su padre— dijo era verdad.</example>
+        <example>Ella dice viene mañana.</example>
+        <example>Nada más llegó se sentó a la mesa.</example>
+        <example>Ella vio se fue de casa.</example>
+        <example>Dice viene mañana.</example>
+        <example>Sea quien sea, vino tarde.</example>
+        <example>Pase lo que pase, irá.</example>
+        <example>Quieras que no, vino.</example>
+        <example>Va y dice la verdad.</example>
+        <example>—Voy —dijo Ana.</example>
+        <example>La casa estaba hacía años vacía.</example>
+        <example>Leo llegó tarde.</example>
+      </rule>
+      <rule>
+        <pattern>
+          &sin_subordinar;
+          <marker>
+            <token postag="V.I.3P.*" postag_regexp="yes">&no_es_verbo;&no_primero;<exception scope="next" negate="yes" postag="V.I.3P.*" postag_regexp="yes"/></token>
+            <token postag="V.I.3P.*" postag_regexp="yes">&no_es_verbo;&no_segundo;</token>
+          </marker>
+        </pattern>
+        <message>Dos verbos seguidos: sobra uno o falta algo entre ellos.</message>
+        <example correction="">Los dos <marker>vinieron llegaron</marker> tarde.</example>
+      </rule>
+      <rule>
+        <pattern>
+          &sin_subordinar;
+          <marker>
+            <token postag="V.I.1S.*" postag_regexp="yes">&no_es_verbo;&no_primero;<exception scope="next" negate="yes" postag="V.I.1S.*" postag_regexp="yes"/></token>
+            <token postag="V.I.1S.*" postag_regexp="yes">&no_es_verbo;&no_segundo;</token>
+          </marker>
+        </pattern>
+        <message>Dos verbos seguidos: sobra uno o falta algo entre ellos.</message>
+        <example correction="">Yo me <marker>fui voy</marker> al infierno.</example>
+        <example>Ayer, preciso era salir.</example>
+        <example>—No, despierto quedé yo.</example>
+        <example>Creo recuerda la casa.</example>
+        <example>Yo creo recuerdo la casa.</example>
+        <example>Digo yo que era tarde.</example>
+        <example>La vi hace días.</example>
+        <example>Yo estaba falto de dinero.</example>
       </rule>
     </rulegroup>
   </category>
